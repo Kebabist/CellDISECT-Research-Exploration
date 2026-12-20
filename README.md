@@ -55,6 +55,8 @@ tools/envs/celldisect/python.exe -m pytest tests -q
 
 ## Linux GPU machine
 
+Step-by-step transfer and run guide: `docs/upload_and_run_guide.md`.
+
 ```bash
 git clone <bundle> CelDISECT-Research-Exploration && cd CelDISECT-Research-Exploration
 bash scripts/setup_linux.sh          # conda env, torch cu121, requirements-lock.txt, CUDA JAX, verify
