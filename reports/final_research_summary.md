@@ -54,9 +54,18 @@ Objectives: (1) reproduce the official perturbation tutorial faithfully; (2) eva
 
 Authors' tutorial reference (author-reported, Colab GPU): early stop at epoch 568 in 1 h 25 min 46 s; seen (n=20) pearson_delta 0.3944, top20_de_cosine 0.7186; unseen (n=10) pearson_delta 0.1521, top20_de_cosine 0.6096.
 
-## 8. Results — independent analysis (pending)
+## 8. Results — independent analysis (smoke plumbing + pending full run)
 
-Not yet available (UNVERIFIED): model vs B0-B3 by group, win counts, failure cases, effect-size ratios. The smoke run confirmed that the full output set is produced: `results/tables/runs/smoke/notebook03_*.csv/json` and 3 figures.
+The smoke run (2 epochs, untrained model) now produces the full baseline comparison set and confirms the pipeline: `results/tables/runs/smoke/notebook03_*.csv/json` and 3 figures. These numbers are plumbing checks only, not evidence of model quality. Group means of `pearson_delta` (smoke):
+
+| group (n perts) | model | B1 mean delta | B2 random delta (mean of 5) | B3 additive (combos only) |
+|---|---|---|---|---|
+| seen single (8) | 0.133 | 0.380 | 0.247 | - |
+| seen combo (12) | 0.125 | 0.756 | 0.481 | 0.915 |
+| unseen single (5) | 0.074 | 0.749 | 0.439 | - |
+| unseen combo (5) | 0.089 | 0.777 | 0.385 | 0.928 |
+
+B0 control has undefined `pearson_delta` (NaN) because its predicted delta is zero; its `pearson_mean` is high (0.973-0.994 in smoke groups). Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 23/30 and on MSE 0/30; vs B1 2/30 (`pearson_delta`), 5/30 (`top20_de_cosine`), 2/30 (MSE); vs B2 3/30, 11/30, 6/30; vs B3 (17 combos) 0/17 on all three metrics. Model-vs-baseline conclusions, failure cases and effect-size ratios remain UNVERIFIED until the `full` run on Linux.
 
 One finding already visible in the smoke run and in unit tests: B0 (no change) has undefined `pearson_delta` (NaN) because a zero delta has no correlation, while its `pearson_mean` is high (0.973-0.994 in smoke groups). Any evaluation that reports only `pearson_mean` cannot separate a model from a no-change baseline; `pearson_delta` cannot be used against B0. (PASSED for the definition; the general importance is a design-level limitation.)
 
@@ -66,7 +75,7 @@ See `docs/limitations.md`: small unseen groups (n=5), one split seed, 20 seen pe
 
 ## 10. Evidence ledger
 
-- PASSED: environment build + verification; data download sizes + SHA256; 17/17 split checks; 18/18 tests; notebook 02 smoke run end-to-end; notebook 03 smoke run (baselines, win counts, failure table) with effect-size step skipped; metric cross-check vs official; B0 NaN pearson_delta.
+- PASSED: environment build + verification; data download sizes + SHA256; 17/17 split checks; 18/18 tests; notebook 02 smoke run end-to-end; notebook 03 smoke run (baselines B0-B3, win counts, failure table) with effect-size step skipped; baseline code review fixes (control sampling match, B2 5 draws, B3 combos only, chunked reads, visualization helpers); metric cross-check vs official; B0 NaN pearson_delta.
 - UNVERIFIED: Linux setup, CUDA JAX on Linux, model save/load (about 0.9 GB checkpoint), pilot/full training, model-vs-baseline conclusions, Kang notebook.
 - FAILED / BLOCKED: none.
 

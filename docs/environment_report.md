@@ -124,6 +124,7 @@ The h5ad stores `X` as sparse CSR (8.1% non-zero) but `layers['counts']` as a de
 | First pytest run: 2 of 7 new metric tests failed | test data was wrong (narrow gene baseline range; non-linear log1p scaling); tests fixed, metrics unchanged | PASSED (all tests pass) |
 | Notebook kernel failed at startup: `ImportError: cannot import name 'TypeAliasType' from 'typing_extensions'` (IPython 8.23 with typing_extensions 4.5.0) | pin `ipython==8.12.3`, `ipykernel==6.25.0` (typing_extensions < 4.6 is a celldisect pin) | PASSED |
 | `model.save()` raised `MemoryError` on this laptop | scvi `save()` pickles `init_params_` = includes the full GenePT embedding dict (pickle 0.88 GB; `model.pt` about 0.9 GB). Added `CELLDISECT_SAVE_MODEL=0` for low-RAM smoke runs and a `try/except MemoryError` guard. Save/load to be verified on Linux | UNVERIFIED (Windows) / pending (Linux) |
+| Code review fixes (baselines, data prep, visualization, notebooks) | matched control sampling; B2 5 draws; B3 combos only; chunked sparse reads; shared helpers; tests added | PASSED (18 tests, byte-identical data inspection JSON) |
 | `model.history_` is a dict in scvi-tools 0.20.3, not a DataFrame | notebooks handle dict or DataFrame | PASSED |
 
 ## 7. Resource footprint (measured during setup)
@@ -135,6 +136,6 @@ The h5ad stores `X` as sparse CSR (8.1% non-zero) but `layers['counts']` as a de
 
 ## 8. Evidence ledger
 
-- PASSED: local Miniconda, Python 3.10 env, torch CUDA availability, GPU matmul, `celldisect 0.1.7` API checks, `pip check`, metric self-test, metric tests (6/6), data integrity tests (7/7), download sizes, SHA256, split reproduction.
+- PASSED: local Miniconda, Python 3.10 env, torch CUDA availability, GPU matmul, `celldisect 0.1.7` API checks, `pip check`, metric self-test, tests (18/18: 7 data integrity + 11 metrics/baselines/figure helpers), download sizes, SHA256, split reproduction, code review fixes (control sampling match, B2 5 draws, B3 combos only, chunked sparse reads, visualization helpers).
 - UNVERIFIED: JAX GPU on Linux, Kang data access, Linux setup script run, smoke/full training numbers.
 - BLOCKED: none at this point (Kang download pending).

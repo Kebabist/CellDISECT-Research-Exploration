@@ -62,6 +62,17 @@ Documented adaptations: chunked h5py read of the dense counts layer into sparse 
 - Figures: scatter plots for 4 example perturbations, histograms, bar plot (`results/figures/runs/smoke/`).
 - Notebook 03 (same smoke metrics): B0 `pearson_delta` is NaN as expected (zero delta); B0 `pearson_mean` is 0.973-0.994 across groups (the "pearson_mean trap" is real); B0/B1/B2 baselines computed for all 30 perturbations, B3 (combos only) for 17; win counts table saved; effect-size step skipped because `model.pt` is absent.
 
+Baseline smoke results (plumbing only, 2 epochs, not evidence of quality). Group means of `pearson_delta` (model vs baselines):
+
+| group (n perts) | model | B0 control | B1 mean delta | B2 random delta (mean of 5) | B3 additive (combos only) |
+|---|---|---|---|---|---|
+| seen single (8) | 0.133 | NaN | 0.380 | 0.247 | - |
+| seen combo (12) | 0.125 | NaN | 0.756 | 0.481 | 0.915 |
+| unseen single (5) | 0.074 | NaN | 0.749 | 0.439 | - |
+| unseen combo (5) | 0.089 | NaN | 0.777 | 0.385 | 0.928 |
+
+Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 23/30 and on MSE 0/30; vs B1 2/30 (`pearson_delta`), 5/30 (`top20_de_cosine`), 2/30 (MSE); vs B2 3/30, 11/30, 6/30; vs B3 (17 combos) 0/17 on all three metrics. These numbers come from an untrained 2-epoch model and only show that the pipeline runs.
+
 ## 6. Problems found and how they were handled
 
 | Problem | Handling | Status |
@@ -73,6 +84,20 @@ Documented adaptations: chunked h5py read of the dense counts layer into sparse 
 | `model.history_` is a dict, not DataFrame | notebooks handle both | PASSED |
 | `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. the full GenePT dict: pickle size 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. Save/load must be verified on Linux. | UNVERIFIED (Windows) |
 | Two novel metric tests failed | test data was wrong; tests fixed, metrics untouched; 6/6 pass | PASSED |
+
+## 6.1 Code review fixes (post-smoke)
+
+A review pass after the smoke run changed the baseline code and regenerated the smoke outputs. Fixes applied (model code not changed):
+
+- `src/evaluation.py`: baselines now sample the same 500 control cells as the model (`random.seed(0)` + `random.sample`); B2 makes 5 deterministic draws per perturbation with seeds `[seed, perturbation_index, draw]`; B3 is computed for combos only; `perturbation_log_means` reads sparse counts in chunks; `summarize_metrics` guards all-NaN metrics.
+- `src/data_prep.py`: added `compare_expected`; `_read_counts_csr` reads the dense `counts` layer from disk with h5py in 4096-row chunks (the old backed read loaded the 1.71 GB layer into RAM); `load_norman` filters cells before assigning `layers['counts']`.
+- `src/data_inspection.py`: reads metadata with h5py and `anndata._io.specs.registry.read_elem`; uses `compare_expected`.
+- `src/visualization.py`: fixed the `plot_metric_boxplots` method filter, the jitter helper, multi-metric `plot_method_bars`, and the `plot_effect_size` title parameter.
+- `scripts/build_notebooks.py`: notebooks 02 and 03 use the shared helpers (`compare_expected`, `plot_scatter_top_de`, `plot_metric_boxplots`, `plot_method_bars`, `plot_effect_size`, `METHOD_COLORS`); removed an unused import; merged the `n_perts` column; added cell ids; updated text.
+- `tests/test_metrics.py`: added tests for `compare_expected`, control-sampling match, baseline definitions (B0 NaN `pearson_delta`, B3 combos only + additive formula, B2 3 draws, determinism), visualization helpers, and `summarize_metrics`.
+- Docs and reports updated (`experiment_protocol.md`, `limitations.md`, `reproducibility.md`, `environment_report.md`, `implementation_plan.md`, `reports/technical_report.md`, `reports/final_research_summary.md`).
+
+Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `src/data_inspection.py` exit 0 with JSON byte-identical to the earlier run (all 17 checks match); notebooks 02 and 03 smoke re-executed successfully (exit 0, outputs refreshed).
 
 ## 7. Compute estimate for the Linux machine (extrapolation, UNVERIFIED)
 
