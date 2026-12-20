@@ -15,7 +15,7 @@ Use GitHub to pull the code on Linux. The bundle file is an offline alternative.
 - Windows laptop with the project at `D:\Disect\CellDISECT-Research-Exploration`.
 - Linux GPU machine with NVIDIA driver and CUDA 12 support.
 - Miniconda3 or Anaconda on the Linux machine.
-- About 10 GB free disk on the Linux machine.
+- About 15 GB free disk on the Linux machine (environment, data, checkpoint).
 - Your GitHub account (user `Kebabist`) with access to the private repository.
 - Optional offline file: `D:\Disect\CellDISECT-Research-Exploration.bundle`.
 
@@ -46,7 +46,8 @@ cd CellDISECT-Research-Exploration
 git log --oneline -3
 ```
 
-Expected: `e805296 Link upload and run guide from README` as the top commit.
+Expected: a list of commits. The top line is the newest commit (for example
+`Add GitHub pull steps to upload and run guide`).
 
 ### Option B: SSH key
 
@@ -70,17 +71,33 @@ git log --oneline -3
 
 Use this only if the Linux machine has no GitHub access.
 
+The bundle must include `HEAD`. A bundle made without `HEAD` clones as an empty
+folder with this warning: `remote HEAD refers to nonexistent ref`.
+Make the bundle on Windows with the `HEAD` argument shown below.
+
+Copy the bundle file to the Linux machine, then run:
+
 ```bash
+mkdir -p ~/work
 cd ~/work
 git clone /path/to/CellDISECT-Research-Exploration.bundle CellDISECT-Research-Exploration
 cd CellDISECT-Research-Exploration
 git log --oneline -3
+git status
+```
+
+Expected: the top commit is the newest one, and `git status` shows no changes.
+A clone from a bundle sets `origin` to the bundle file.
+To pull new commits from GitHub later, point `origin` to GitHub:
+
+```bash
+git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git
 ```
 
 To make a fresh bundle on Windows (only if you changed the repo):
 
 ```bash
-git -C D:/Disect/CellDISECT-Research-Exploration bundle create D:/Disect/CellDISECT-Research-Exploration.bundle --branches --tags
+git -C D:/Disect/CellDISECT-Research-Exploration bundle create D:/Disect/CellDISECT-Research-Exploration.bundle HEAD --branches --tags
 git bundle verify D:/Disect/CellDISECT-Research-Exploration.bundle
 ```
 
@@ -98,7 +115,7 @@ bash scripts/setup_linux.sh
 This script does these things:
 - Creates a conda env named `celldisect` with Python 3.10.
 - Installs torch 2.1.2 with CUDA 12.1.
-- Installs the locked Python packages.
+- Installs the locked Python packages (includes Jupyter, nbconvert, pytest, gdown).
 - Installs CUDA JAX (optional; falls back to CPU if it fails).
 - Runs `tools/verify_env.py`.
 
@@ -125,9 +142,10 @@ python src/data_inspection.py --data-dir data
 ```
 
 Expected from data inspection: all 17 checks match.
-Expected files:
-- `data/norman.h5ad` (about 2.2 GB)
-- `data/genePT.pkl` (about 0.46 GB)
+Expected files after download and unpack:
+- `data/norman/perturb_processed.h5ad` (about 2.2 GB)
+- `data/GenePT_gene_embedding_ada_text.pickle` (about 0.46 GB)
+- `data/norman.zip`, `data/GenePT_emebdding_v2.zip` (the downloaded archives)
 
 ## 5. Run the tests on Linux
 
@@ -140,6 +158,7 @@ Expected: 18 tests pass.
 ## 6. Run on Windows (smoke, optional)
 
 On the Windows laptop, use the project Python, not the system Python.
+These commands are for Git Bash. In cmd.exe, use `set NAME=value` instead of `export`.
 
 ```bash
 tools/envs/celldisect/python.exe tools/verify_env.py
@@ -150,28 +169,30 @@ tools/envs/celldisect/python.exe -m pytest tests -q
 Smoke run of notebook 02 (2 epochs). This takes a few minutes.
 
 ```bash
-set CELLDISECT_RUN_TAG=smoke
-set CELLDISECT_MAX_EPOCHS=2
-set CELLDISECT_SAVE_MODEL=0
+export CELLDISECT_RUN_TAG=smoke
+export CELLDISECT_MAX_EPOCHS=2
+export CELLDISECT_SAVE_MODEL=0
 tools/envs/celldisect/python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=2400 notebooks/02_perturbation_prediction_tutorial.ipynb
 ```
 
 Smoke run of notebook 03:
 
 ```bash
-set CELLDISECT_RUN_TAG=smoke
+export CELLDISECT_RUN_TAG=smoke
 tools/envs/celldisect/python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=2400 notebooks/03_independent_analysis.ipynb
 ```
 
-Note: on Windows, `model.save()` fails with MemoryError. Use `CELLDISECT_SAVE_MODEL=0`.
+Notes:
+- On Windows, `model.save()` fails with MemoryError. Use `CELLDISECT_SAVE_MODEL=0`.
+- Without a saved checkpoint, notebook 03 skips the effect-size check and prints a message.
 
 ## 7. Pilot run on Linux (10 epochs)
 
 ```bash
 export CELLDISECT_RUN_TAG=pilot
 export CELLDISECT_MAX_EPOCHS=10
-jupyter nbconvert --to notebook --execute --inplace notebooks/02_perturbation_prediction_tutorial.ipynb
-jupyter nbconvert --to notebook --execute --inplace notebooks/03_independent_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/02_perturbation_prediction_tutorial.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/03_independent_analysis.ipynb
 ```
 
 Check the training info:
@@ -184,7 +205,11 @@ Look for:
 - `saved`: true
 - `seconds_per_epoch`: a number
 
+Notebook 03 loads the saved checkpoint for the effect-size check.
+If `results/tables/runs/pilot/notebook03_effect_size.csv` exists, model save and load worked.
+
 Compute the full-run time estimate: seconds_per_epoch times 1000.
+This is an upper bound; early stopping can stop before 1000 epochs.
 If the estimate is more than 2 hours, stop and ask the user for authorization before the full run.
 
 ## 8. Full run on Linux (only after authorization)
@@ -192,20 +217,25 @@ If the estimate is more than 2 hours, stop and ask the user for authorization be
 ```bash
 export CELLDISECT_RUN_TAG=full
 export CELLDISECT_MAX_EPOCHS=1000
-jupyter nbconvert --to notebook --execute --inplace notebooks/02_perturbation_prediction_tutorial.ipynb
-export CELLDISECT_RUN_TAG=full
-jupyter nbconvert --to notebook --execute --inplace notebooks/03_independent_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/02_perturbation_prediction_tutorial.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/03_independent_analysis.ipynb
 ```
 
 This run can take hours. Keep the terminal open or use a background process.
+
+If `checkpoints/full/notebook02_norman/model.pt` already exists, notebook 02 loads it
+instead of training. Delete `checkpoints/full/notebook02_norman` before the full run
+if it holds an old or incomplete model.
 
 ## 9. Optional Kang notebook 01
 
 ```bash
 python src/download_data.py --data-dir data --kang
-jupyter nbconvert --to notebook --execute --inplace notebooks/01_basic_counterfactual_tutorial.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/01_basic_counterfactual_tutorial.ipynb
 ```
 
+Notebook 01 also reads `CELLDISECT_RUN_TAG` and `CELLDISECT_MAX_EPOCHS`.
+Export them if the shell does not keep them from step 8.
 If the Kang file is not reachable, mark notebook 01 as UNVERIFIED or BLOCKED.
 
 ## 10. Copy outputs back to Windows
@@ -218,6 +248,7 @@ Copy these:
 - Executed notebooks under `notebooks/`
 
 Put them in the same paths on the Windows project.
+Note: `results/` is in `.gitignore`. Git does not track these files by default (see step 12).
 
 ## 11. Update reports on Windows
 
@@ -234,21 +265,39 @@ Push changes to GitHub so the Linux machine can pull them:
 ```bash
 cd D:/Disect/CellDISECT-Research-Exploration
 git add -A
+git status
 git commit -m "Add full-run results and updated reports"
 git push
 ```
+
+`git add -A` adds the executed notebooks and your report edits.
+It does not add files under `results/`, because `results/` is in `.gitignore`.
+To also push the small result tables and figures from the full run:
+
+```bash
+git add -f results/tables/runs/full results/figures/runs/full
+```
+
+Never add checkpoints or data files to git.
 
 On Linux, pull the new commits:
 
 ```bash
 cd ~/work/CellDISECT-Research-Exploration
-git pull
+git pull origin main
 ```
 
-You can also rebuild the bundle on Windows:
+If the Linux repo was cloned from the bundle, set the GitHub remote once first
+(see section 2):
 
 ```bash
-git -C D:/Disect/CellDISECT-Research-Exploration bundle create D:/Disect/CellDISECT-Research-Exploration.bundle --branches --tags
+git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git
+```
+
+You can also rebuild the bundle on Windows (must include `HEAD`):
+
+```bash
+git -C D:/Disect/CellDISECT-Research-Exploration bundle create D:/Disect/CellDISECT-Research-Exploration.bundle HEAD --branches --tags
 git bundle verify D:/Disect/CellDISECT-Research-Exploration.bundle
 ```
 
@@ -268,8 +317,12 @@ They are not our evidence.
 - Clone asks for a password and rejects it: use a token, not your GitHub password.
 - `Permission denied (publickey)`: add the SSH public key to GitHub, or use HTTPS.
 - Repo not found: the repo is private. Make sure you are logged in as `Kebabist`.
+- Bundle clone gives an empty folder (`remote HEAD refers to nonexistent ref`):
+  rebuild the bundle with `HEAD` (section 2) and clone again.
+- `git pull` on Linux fails after a bundle clone: `origin` points to the bundle file.
+  Run `git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
 - `model.save()` MemoryError on Windows: use `CELLDISECT_SAVE_MODEL=0`. Test save on Linux.
 - JAX CUDA install fails: CellDISECT still runs; JAX uses CPU.
 - scipy or torch version mismatch: use `requirements-lock.txt`.
-- Notebook timeout: raise `--ExecutePreprocessor.timeout`.
+- Notebook cell timeout: raise `--ExecutePreprocessor.timeout`.
 - Missing GenePT file: re-run `src/download_data.py`.
