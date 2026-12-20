@@ -1,0 +1,69 @@
+# CellDISECT exploration configuration (from the official perturbation tutorial, unchanged where noted)
+seed: 42
+data:
+  dir: data
+  norman_h5ad: data/norman/perturb_processed.h5ad
+  genept_pickle: data/GenePT_gene_embedding_ada_text.pickle
+  kang_h5ad: data/kang_normalized_hvg.h5ad
+  perturbation_key: perturbation
+  control_label: ctrl
+  delimiter: "+"
+  counts_layer: counts
+  n_holdout_single: 5
+  n_holdout_combo: 5
+  n_seen_eval: 20
+  split_seed: 42
+  min_counts_per_cell: 1
+arch:
+  n_layers: 2
+  n_hidden: 128
+  n_latent_shared: 32
+  n_latent_attribute: 32
+  dropout_rate: 0.1
+  weighted_classifier: false     # tutorial (perturbation); Kang tutorial uses true
+train:
+  max_epochs: 1000
+  batch_size: 256
+  recon_weight: 20
+  cf_weight: 0.8
+  beta: 0.003
+  clf_weight: 0.05
+  adv_clf_weight: 0.014
+  adv_period: 5
+  n_cf: 1
+  early_stopping_patience: 6
+  early_stopping: true
+  save_best: true
+  kappa_optimizer2: false
+  n_epochs_pretrain_ae: 0
+plan_kwargs:
+  lr: 0.003
+  weight_decay: 0.00005
+  ensemble_method_cf: true
+  lr_patience: 5
+  lr_factor: 0.5
+  lr_scheduler_metric: loss_validation  # tutorial uses 'loss_validation' (typo in original)
+  n_epochs_kl_warmup: 10
+train_plan_experimental: false   # official tutorial sets this but the class does not accept it
+runs:
+  smoke_epochs: 2
+  pilot_epochs: 10
+  full_epochs: 1000
+  full_budget_hours: 2.0
+  run_tags: [smoke, pilot, full]
+eval:
+  n_samples_from_source: 500
+  batch_size: 256
+  top_n_de: 20
+  label_full_run: tutorial-config run
+notebooks:
+  "01": basic counterfactual tutorial (Kang)
+  "02": perturbation prediction tutorial (Norman)  # main run for the research question
+  "03": independent analysis
+baselines:
+  n_random_draws: 5
+paths:
+  checkpoints: checkpoints
+  tables: results/tables
+  figures: results/figures
+  logs: logs

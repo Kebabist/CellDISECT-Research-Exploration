@@ -1,0 +1,90 @@
+# Technical Report — CellDISECT Research Exploration (interim)
+
+Status: draft, 2026-12-19. Covers Phase 0-3 and the Windows smoke test. The tutorial-config training run and the final independent analysis happen on the Linux GPU machine; this report will be updated when those results exist.
+
+Labels: PASSED (seen in our own run), FAILED, UNVERIFIED, BLOCKED. Author-reported numbers are not our evidence.
+
+## 1. Objective
+
+Answer: *How does CellDISECT's counterfactual prediction performance vary across seen, unseen single-gene, and unseen combinatorial perturbations, and what limitations become visible when predictions are compared with simple reference baselines?*
+
+Target: independent, reproducible exploration of CellDISECT (Megas et al., bioRxiv 2025.06.03.657578, **preprint**) for a research application to the MEGA Research Group, Medical University of Vienna.
+
+## 2. What was done
+
+| Phase | Result | Evidence |
+|---|---|---|
+| 0 Capability audit | PARTIALLY PASSED at audit; environment setup possible with a project-local Python 3.10 | `docs/phase0_audit.md` |
+| 1 Environment | PASSED on Windows: Miniconda in `tools/miniconda3`, env `tools/envs/celldisect` (Python 3.10.22, torch 2.1.2+cu121, CUDA available, celldisect 0.1.7, scvi-tools 0.20.3) | `docs/environment_report.md`, `results/tables/environment_verify.json` |
+| 2 Background and model docs | PASSED: research background, model explanation, protocol, implementation plan | `docs/research_background.md`, `docs/model_explanation.md`, `docs/experiment_protocol.md`, `docs/implementation_plan.md` |
+| 3 Data | PASSED: Norman + GenePT downloaded on D:, checksums recorded; prepared split matches all 17 tutorial checks (same holdout lists in the same order) | `data/CHECKSUMS.md`, `results/tables/data_inspection.json` |
+| 4 Smoke test (notebook 02, 2 epochs) | PASSED: executed end-to-end on GPU; 30 perturbations scored, tables and 6 figures written | `results/tables/runs/smoke/`, `results/figures/runs/smoke/` |
+| 5 Smoke test (notebook 03) | PASSED for the code path: baselines B0-B3, win counts, failure table, summary JSON. Effect-size check skipped (no checkpoint; save failed on RAM, see below). | `results/tables/runs/smoke/notebook03_*` |
+| Tests | PASSED: 18 tests (7 data integrity, 11 metrics/baselines/figure helpers); `pytest tests -q` | `tests/` |
+| Linux training | UNVERIFIED: pilot and full run pending on the Linux GPU machine | - |
+| Kang notebook 01 | UNVERIFIED: Kang file not downloaded | - |
+
+## 3. Environment and reproducibility (summary)
+
+- Exact versions and checks: `docs/environment_report.md`, `docs/reproducibility.md`.
+- Pins that matter: Python 3.10.22, torch 2.1.2+cu121, **celldisect 0.1.7** (main branch; this is the version with the perturbation tutorial API), scvi-tools 0.20.3, anndata 0.10.8, scanpy 1.11.5, numpy 1.26.4, jax 0.4.23 (CPU on Windows), setuptools 80.10.2 (< 81), ipython 8.12.3, ipykernel 6.25.0 (typing_extensions 4.5.0).
+- `pip check`: No broken requirements found.
+- Lock files: `requirements-lock.txt` (253 lines), `environment.yml`, `scripts/setup_linux.sh`, `scripts/setup_windows.sh`.
+- Windows vs Linux: Windows for code, tests and smoke; Linux GPU for pilot/full training. CUDA JAX is installed by `scripts/setup_linux.sh` (UNVERIFIED until run on Linux).
+
+## 4. Data integrity
+
+Downloaded with `src/download_data.py`:
+
+| File | Bytes | SHA256 (first 16) |
+|---|---|---|
+| `norman/perturb_processed.h5ad` | 2,228,610,012 | `23ffb0fac6a847ff...` |
+| `norman.zip` | 168,758,985 | `c1938353f6f41829...` |
+| `GenePT_emebdding_v2.zip` | 574,395,233 | `6193575dcbd7bbf2...` |
+| `GenePT_gene_embedding_ada_text.pickle` | 460,797,248 | `fd297510ddd30407...` |
+
+Full hashes: `data/CHECKSUMS.md`.
+
+Split reproduction (`src/data_prep.py`, tutorial steps, seed 42) matches the authors' tutorial output on all 17 checked items (exact order):
+
+- 91,205 cells x 5,045 genes; 284 raw conditions; 237 after label normalisation (incl. ctrl); 4 perturbations removed for missing embeddings; 90,231 cells; 103 single + 129 combo + ctrl = 233; training 86,623 cells, 222 perturbations (98 single + 124 combo) + ctrl.
+- Holdout single: FOXO4, FOXL2, ARRDC3, C19orf26, PTPN12. Holdout combo: MAP2K6+IKZF3, FEV+ISL2, FOXA3+FOXL2, LHX1+ELMSAN1, FOXA1+FOXL2.
+- GenePT: 93,801 genes (incl. ctrl zero vector), dimension 1,536.
+
+Documented adaptations: chunked h5py read of the dense counts layer into sparse CSR (same values; the dense copy needed about 5 GB RAM and failed on this laptop).
+
+## 5. Smoke run (smoke test only — NOT evidence of model quality)
+
+- Notebook 02, `CELLDISECT_RUN_TAG=smoke`, `CELLDISECT_MAX_EPOCHS=2`, GPU (RTX 3050 Ti, 4.29 GB VRAM), JAX on CPU.
+- Training: 2 epochs in 31.3 s (15.7 s per epoch). `saved=false` (`CELLDISECT_SAVE_MODEL=0`; see section 6).
+- Predictions for 30 perturbations (5 unseen single, 5 unseen combo, 20 seen), 500 source control cells.
+- Per-perturbation metrics table has 30 rows, no missing values. Group means (2 epochs, not meaningful for quality): seen pearson_delta 0.129 (20 perts), unseen 0.082 (10 perts); these show only that the pipeline produces finite values.
+- Figures: scatter plots for 4 example perturbations, histograms, bar plot (`results/figures/runs/smoke/`).
+- Notebook 03 (same smoke metrics): B0 `pearson_delta` is NaN as expected (zero delta); B0 `pearson_mean` is 0.973-0.994 across groups (the "pearson_mean trap" is real); B0/B1/B2 baselines computed for all 30 perturbations, B3 (combos only) for 17; win counts table saved; effect-size step skipped because `model.pt` is absent.
+
+## 6. Problems found and how they were handled
+
+| Problem | Handling | Status |
+|---|---|---|
+| Default conda channels need Terms-of-Service acceptance | use conda-forge only | PASSED |
+| `pkg_resources` missing for scvi-tools 0.20.3 | `setuptools<81` (80.10.2) | PASSED |
+| Dense counts layer (1.71 GB) out-of-memory on filter; `read_h5ad(backed='r')` also loads it | chunked h5py read into sparse CSR; split values and `data_inspection.json` unchanged | PASSED |
+| IPython 8.23 vs typing_extensions 4.5.0 (`TypeAliasType`) | pin ipython 8.12.3, ipykernel 6.25.0 | PASSED |
+| `model.history_` is a dict, not DataFrame | notebooks handle both | PASSED |
+| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. the full GenePT dict: pickle size 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. Save/load must be verified on Linux. | UNVERIFIED (Windows) |
+| Two novel metric tests failed | test data was wrong; tests fixed, metrics untouched; 6/6 pass | PASSED |
+
+## 7. Compute estimate for the Linux machine (extrapolation, UNVERIFIED)
+
+- Authors' Colab run: early stopping at epoch 568, 1 h 25 min 46 s (about 9 s/epoch).
+- Our smoke: 15.7 s/epoch on an RTX 3050 Ti laptop (4 GB) with JAX on CPU.
+- If the Linux GPU gives 9-16 s/epoch and early stopping near epoch 568, the full run is about 1.4-2.5 h. Because this can exceed the 2 h budget rule, the pilot (10 epochs) on Linux must measure seconds/epoch first; if the projected full run exceeds 2 h, ask the user for authorization before the full run.
+
+## 8. Pending work
+
+1. Copy the repo to the Linux GPU machine; run `scripts/setup_linux.sh` and `tools/verify_env.py` (CUDA + JAX devices).
+2. Download data on Linux (`src/download_data.py`) and check `src/data_inspection.py`.
+3. Run the pilot (`CELLDISECT_RUN_TAG=pilot CELLDISECT_MAX_EPOCHS=10`): notebook 02 (checks model save/load with default save enabled), then notebook 03 (effect-size check). Record seconds/epoch; report estimate; request authorization if > 2 h.
+4. Run the full notebook 02 (`full`, max 1000 epochs, early stopping) and notebook 03.
+5. Try the Kang file (`--kang`); run notebook 01 if available; otherwise mark UNVERIFIED/BLOCKED.
+6. Update tables/figures/reports; final 12-section summary in `reports/final_research_summary.md`.

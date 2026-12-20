@@ -1,0 +1,31 @@
+# data, models, caches — never commit
+data/*
+!data/CHECKSUMS.md
+tools/
+tmp/
+checkpoints/
+*.pt
+*.ckpt
+*.pth
+*.h5ad
+*.pkl
+*.zip
+
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+
+# scvi / training logs
+scvi_log/
+notebooks/scvi_log/
+logs/
+
+# generated run outputs (tables, figures, checkpoints) — regenerate with the notebooks
+results/
+
+# OS
+.DS_Store
+Thumbs.db

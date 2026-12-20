@@ -1,0 +1,90 @@
+# CellDISECT Research Exploration
+
+Independent, reproducible exploration of **CellDISECT** (Lotfollahi-lab) for a research application to the MEGA Research Group, Medical University of Vienna.
+
+> Paper: Megas et al., "Integrating multi-covariate disentanglement with counterfactual analysis on synthetic data enables cell type discovery and counterfactual predictions", bioRxiv 2025.06.03.657578. **Preprint, not peer reviewed.**
+> Code: `Lotfollahi-lab/CellDISECT` (BSD-3-Clause), installed as `celldisect==0.1.7`.
+
+This repository is not affiliated with or endorsed by the CellDISECT authors.
+
+## Research question
+
+How does CellDISECT's counterfactual prediction performance vary across seen, unseen single-gene, and unseen combinatorial perturbations, and what limitations become visible when predictions are compared with simple reference baselines?
+
+## Two-machine setup
+
+| Machine | Role |
+|---|---|
+| Windows laptop (this workspace): RTX 3050 Ti 4 GB, 15.6 GB RAM, everything on `D:` | Code, environment, data inspection, tests, smoke tests, docs |
+| Linux GPU machine | Pilot and full training runs, final model metrics (see `scripts/setup_linux.sh`) |
+
+Plan and phase map: `docs/implementation_plan.md`. Protocol: `docs/experiment_protocol.md`.
+
+## Repository layout
+
+```
+docs/        implementation_plan.md, phase0_audit.md, research_background.md, model_explanation.md,
+             experiment_protocol.md, environment_report.md, limitations.md, reproducibility.md
+notebooks/   01_basic_counterfactual_tutorial.ipynb   (Kang PBMC, adapted official tutorial)
+             02_perturbation_prediction_tutorial.ipynb (Norman + GenePT, adapted official tutorial)
+             03_independent_analysis.ipynb            (baselines, failure analysis, effect size)
+src/         data_prep.py, data_inspection.py, download_data.py, evaluation.py, visualization.py
+configs/     experiment.yaml
+scripts/     install_miniconda.ps1, setup_windows.sh, setup_linux.sh, build_notebooks.py
+tests/       test_data_integrity.py, test_metrics.py
+results/     tables/, figures/  (results/tables/runs/<tag>/ holds per-run outputs)
+reports/     technical_report.md, final_research_summary.md
+```
+
+Data (`data/`), models (`checkpoints/`) and the local environment (`tools/`) are **not committed** (see `.gitignore`).
+
+## Environment (this Windows machine)
+
+- Project-local Miniconda: `tools/miniconda3`; environment: `tools/envs/celldisect` (Python 3.10.22).
+- `celldisect 0.1.7`, `torch 2.1.2+cu121`, `scvi-tools 0.20.3`, `anndata 0.10.8`, `scanpy 1.11.5`.
+- Details and checks: `docs/environment_report.md`, `environment.yml`, `requirements-lock.txt`.
+
+Run Python from the environment explicitly (do not use the system Python 3.12):
+
+```bash
+tools/envs/celldisect/python.exe tools/verify_env.py
+tools/envs/celldisect/python.exe src/download_data.py --data-dir data
+tools/envs/celldisect/python.exe src/data_inspection.py
+tools/envs/celldisect/python.exe -m pytest tests -q
+```
+
+## Linux GPU machine
+
+```bash
+git clone <bundle> CelDISECT-Research-Exploration && cd CelDISECT-Research-Exploration
+bash scripts/setup_linux.sh          # conda env, torch cu121, requirements-lock.txt, CUDA JAX, verify
+python src/download_data.py --data-dir data
+python src/data_inspection.py
+```
+
+Run notebooks from the repository root (the notebooks use `Path.cwd()` or the notebooks folder):
+
+```bash
+export CELLDISECT_RUN_TAG=pilot CELLDISECT_MAX_EPOCHS=10
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_perturbation_prediction_tutorial.ipynb
+# full run (only after the pilot time estimate is reported and authorized):
+export CELLDISECT_RUN_TAG=full CELLDISECT_MAX_EPOCHS=1000
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_perturbation_prediction_tutorial.ipynb
+export CELLDISECT_RUN_TAG=full
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_independent_analysis.ipynb
+```
+
+Run tags and labels: `smoke` = smoke test only; `pilot` = modified pilot; `full` = tutorial-config run. If the full run needs more than 2 h GPU time, stop and ask the user first.
+
+## Evidence rules
+
+Every claim in the reports carries one label: **PASSED** (seen in our own run), **FAILED**, **UNVERIFIED** (not run or not checked), **BLOCKED**. Numbers from the paper or from the authors' tutorial output are marked "author-reported" and are not our evidence.
+
+## Status (2026-12-19)
+
+- Phase 0-3 done: audit, environment, background/model/protocol docs, data downloaded and verified (all 17 tutorial split checks match).
+- Windows smoke test passed: notebook 02 (2 epochs, 15.7 s/epoch on the laptop GPU) and notebook 03 (baselines B0-B3) run end-to-end on the real data. Metrics from the smoke run are plumbing checks only.
+- Pending on the Linux GPU machine: setup verification, pilot (10 epochs, measures seconds/epoch, tests model save/load), authorized full run, final notebook 03 results, Kang notebook 01 (data not yet available).
+- On this laptop `model.save()` fails with MemoryError (scvi `save()` pickles the full GenePT dict; 0.88 GB pickle, checkpoint about 0.9 GB). Use `CELLDISECT_SAVE_MODEL=0` for smoke runs; save/load is to be verified on Linux.
+
+See `reports/final_research_summary.md` (interim) and `docs/phase0_audit.md` for details and next steps.
