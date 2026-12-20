@@ -55,28 +55,51 @@ tools/envs/celldisect/python.exe -m pytest tests -q
 
 ## Linux GPU machine
 
-Step-by-step transfer and run guide: `docs/upload_and_run_guide.md`.
+Step-by-step guide: `docs/upload_and_run_guide.md` (short steps: `linux_run_steps.md`).
+
+1. Pull the project (private repository; log in as `Kebabist` with a token or an SSH key):
 
 ```bash
-git clone <bundle> CelDISECT-Research-Exploration && cd CelDISECT-Research-Exploration
-bash scripts/setup_linux.sh          # conda env, torch cu121, requirements-lock.txt, CUDA JAX, verify
-python src/download_data.py --data-dir data
-python src/data_inspection.py
+mkdir -p ~/work && cd ~/work
+git clone https://github.com/Kebabist/CellDISECT-Research-Exploration.git
+cd CellDISECT-Research-Exploration
 ```
 
-Run notebooks from the repository root (the notebooks use `Path.cwd()` or the notebooks folder):
+Offline alternative: clone `CellDISECT-Research-Exploration.bundle`. The bundle must be built with `HEAD` (see the guide, section 2).
+
+2. Set up the environment and check it:
 
 ```bash
+bash scripts/setup_linux.sh          # conda env, torch cu121, requirements-lock.txt, CUDA JAX, verify
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate celldisect
+python tools/verify_env.py
+```
+
+3. Download and check the data. Expected: all 17 checks match. Files: `data/norman/perturb_processed.h5ad` and `data/GenePT_gene_embedding_ada_text.pickle`.
+
+```bash
+python src/download_data.py --data-dir data
+python src/data_inspection.py --data-dir data
+python -m pytest tests -q            # expected: 18 tests pass
+```
+
+4. Run notebooks from the repository root (the notebooks use `Path.cwd()` or the notebooks folder):
+
+```bash
+# pilot (10 epochs, modified pilot)
 export CELLDISECT_RUN_TAG=pilot CELLDISECT_MAX_EPOCHS=10
-jupyter nbconvert --to notebook --execute --inplace notebooks/02_perturbation_prediction_tutorial.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/02_perturbation_prediction_tutorial.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/03_independent_analysis.ipynb
 # full run (only after the pilot time estimate is reported and authorized):
 export CELLDISECT_RUN_TAG=full CELLDISECT_MAX_EPOCHS=1000
-jupyter nbconvert --to notebook --execute --inplace notebooks/02_perturbation_prediction_tutorial.ipynb
-export CELLDISECT_RUN_TAG=full
-jupyter nbconvert --to notebook --execute --inplace notebooks/03_independent_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/02_perturbation_prediction_tutorial.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/03_independent_analysis.ipynb
 ```
 
 Run tags and labels: `smoke` = smoke test only; `pilot` = modified pilot; `full` = tutorial-config run. If the full run needs more than 2 h GPU time, stop and ask the user first.
+
+`results/` is in `.gitignore`, so `git add -A` does not add copied result tables and figures. To push small full-run results, use `git add -f results/tables/runs/full results/figures/runs/full`. Never add checkpoints or data files.
 
 ## Evidence rules
 
