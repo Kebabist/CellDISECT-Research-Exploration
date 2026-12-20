@@ -1,0 +1,294 @@
+# Implementation Report — CellDISECT Research Exploration
+
+Date: 2026-12-20. Status: interim. The tutorial-config (full) training run and final numbers are pending on the Linux GPU machine.
+
+Labels used: **PASSED** (seen in our own run), **FAILED**, **UNVERIFIED** (not run or not checked), **BLOCKED**. Numbers from the paper or from the authors' tutorial output are "author-reported" and are not our evidence. The paper is a preprint (bioRxiv 2025.06.03.657578, not peer reviewed).
+
+## 1. Objective and research question
+
+- Build an independent, reproducible exploration of CellDISECT (Lotfollahi-lab, BSD-3-Clause, installed as `celldisect==0.1.7`).
+- Answer: how does CellDISECT's counterfactual prediction performance vary across seen, unseen single-gene, and unseen combinatorial perturbations, and what limitations appear when predictions are compared with simple reference baselines?
+- Target: a research application to the MEGA Research Group, Medical University of Vienna.
+
+## 2. Two-machine setup
+
+| Machine | Role | Limits |
+|---|---|---|
+| Windows laptop (this workspace): RTX 3050 Ti 4 GB, 15.6 GB RAM, everything on `D:` | code, environment, data inspection, tests, smoke tests, docs | no full training |
+| Linux GPU machine (user-owned) | pilot and full training runs, final model metrics | needs NVIDIA GPU (>=8 GB VRAM preferred), >=16 GB RAM |
+
+- Rule: the Windows machine holds the single source of truth (git repo, local only, no remote).
+- Data and checkpoints are never committed.
+- The Linux machine receives code through a git bundle (`CellDISECT-Research-Exploration.bundle`).
+
+## 3. Environment setup (Windows, all on D:)
+
+### 3.1 Why a project-local Miniconda
+
+- No admin rights, no system Python change, `C:` nearly full.
+- Installed Miniconda silently to `tools/miniconda3` with `scripts/install_miniconda.ps1` (user-level, no PATH change).
+- Created env `tools/envs/celldisect` with `conda create -p tools/envs/celldisect --override-channels -c conda-forge python=3.10 pip setuptools=80`.
+  - Reason for conda-forge: default channels needed a Terms-of-Service acceptance; we did not change any user conda config.
+- Caches and temp files: `tools/pip-cache`, `tools/conda-pkgs`, `tmp/` (all on D:).
+
+### 3.2 Package installation
+
+1. `pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu121`
+2. `pip install celldisect==0.1.7` (pulls scvi-tools 0.20.3, anndata 0.10.8, scanpy 1.11.5, jax 0.4.23 CPU on Windows, lightning, ray, scib, ...)
+3. `pip install jupyter ipykernel nbconvert nbformat pytest`
+4. `pip install "setuptools<81"` (80.10.2). Reason: scvi-tools 0.20.3 (via lightning_fabric) imports `pkg_resources`; setuptools >= 81 removed it.
+
+### 3.3 Version choice
+
+- `celldisect 0.1.7` (branch `main`) was chosen because the tutorial API functions (`predict_perturbation`, `predict_perturbations`, `perturbation_metrics`) are in that source tree and the package requires Python < 3.11.
+- The beta `0.2.0b1` (branch `beta-colab`) does not contain these functions in the checked source.
+- The official perturbation tutorial matches 0.1.7.
+
+### 3.4 Other pins that matter
+
+- Python 3.10.22, numpy 1.26.4, anndata 0.10.8, scanpy 1.11.5, scvi-tools 0.20.3, jax 0.4.23, setuptools 80.10.2, ipython 8.12.3, ipykernel 6.25.0, typing_extensions 4.5.0, nbconvert 7.17.2.
+- `typing_extensions < 4.6` (celldisect pin) forces `ipython==8.12.3`; IPython 8.23 failed at startup with `ImportError: cannot import name 'TypeAliasType'`.
+- `scvi-tools 0.20.3` forces `setuptools < 81` (`pkg_resources`).
+- `python < 3.11`, `numpy < 1.27`.
+
+### 3.5 Verification
+
+- `tools/envs/celldisect/python.exe tools/verify_env.py` -> exit 0.
+- `pip check` -> "No broken requirements found."
+- CUDA: torch 2.1.2+cu121, `torch.cuda.is_available() == True`, RTX 3050 Ti Laptop, 4.29 GB, compute capability 8.6, matmul on GPU OK.
+- JAX: `jax.devices() == ['TFRT_CPU_0']` on Windows (CUDA JAX is Linux-only).
+- Metric self-test: perfect prediction gives pearson_mean 1.0, pearson_delta 1.0, mse 0.0.
+- Lock files: `requirements-lock.txt` (253 lines), `environment.yml`.
+- Setup scripts: `scripts/setup_windows.sh`, `scripts/setup_linux.sh`.
+
+## 4. Data acquisition and integrity
+
+### 4.1 Downloads
+
+Command: `tools/envs/celldisect/python.exe src/download_data.py --data-dir data`
+
+| File | Bytes | SHA256 |
+|---|---|---|
+| `norman/perturb_processed.h5ad` | 2,228,610,012 | `23ffb0fac6a847ff927cf7509d80d85052bfefbfb97610786a2dafaaefa0b6a0` |
+| `norman.zip` | 168,758,985 | `c1938353f6f41829c9137f073ecb843ce4d4114528b001b48312b019f739d877` |
+| `GenePT_emebdding_v2.zip` | 574,395,233 | `6193575dcbd7bbf214c8ca3eb518cb3d13272443f98ecd6c26402411a7ca745e` |
+| `GenePT_gene_embedding_ada_text.pickle` | 460,797,248 | `fd297510ddd3040744033fde0b0f2cf15a40ac8b2fd2fb02f10667295e55c862` |
+
+- Full hashes in `data/CHECKSUMS.md`.
+- Resume support, retries, size checks in `download()`.
+- Kang data (`--kang`) uses gdown from Google Drive; availability UNVERIFIED.
+
+### 4.2 Split reproduction
+
+`src/data_prep.py` reproduces the tutorial steps with seed 42. `src/data_inspection.py` compares 17 items with the authors' tutorial output. Result: all 17 match, including holdout lists in exact order.
+
+- Loaded: 91,205 cells x 5,045 genes; 284 raw conditions; 237 after label normalisation (105 single + 131 combo + ctrl); 4 perturbations removed for missing embeddings; 90,231 cells; 103 single + 129 combo + ctrl = 233.
+- Train: 86,623 cells; 222 perturbations (98 single + 124 combo) + ctrl.
+- Holdout single: FOXO4, FOXL2, ARRDC3, C19orf26, PTPN12.
+- Holdout combo: MAP2K6+IKZF3, FEV+ISL2, FOXA3+FOXL2, LHX1+ELMSAN1, FOXA1+FOXL2.
+- GenePT: 93,801 genes (incl. ctrl zero vector), dimension 1,536.
+- Seen evaluation subset: 20 random training perturbations (seed 42).
+
+### 4.3 Memory adaptation (sparse counts, chunked read)
+
+- The h5ad stores `X` as sparse CSR (8.1% non-zero) but `layers['counts']` as a dense 91,205 x 5,045 float32 array (1.84 GB).
+- The literal tutorial line `adata.X = adata.layers['counts'].copy()` plus subsetting needs about 5 GB free RAM and failed with `_ArrayMemoryError` on this laptop (about 2.7 GB free).
+- `scanpy.read_h5ad(..., backed='r')` also loads the full dense layer into RAM.
+- Fix: `src/data_prep.py::_read_counts_csr` reads the dense `counts` dataset with h5py in 4,096-row chunks and stores it as CSR (`sp.vstack`).
+- Values are identical (counts are integers); filtered cell/perturbation counts and split lists match the tutorial exactly.
+- `load_norman` filters cells before assigning `layers["counts"]`, so the sparse matrix is built once.
+- scvi-tools 0.20.3 supports sparse count layers (`AnnTorchDataset` converts minibatches to dense).
+
+### 4.4 Data inspection without loading the dense layer
+
+- `src/data_inspection.py` reads metadata via h5py and `anndata._io.specs.registry.read_elem` (pinned anndata 0.10.8).
+- Uses `compare_expected` from `data_prep.py`.
+- Writes `results/tables/data_inspection.json` with all 17 checks.
+- Verified byte-identical before and after code review fixes.
+
+## 5. Data preparation code (`src/data_prep.py`)
+
+Functions:
+
+- `normalize_pert_label(label)`: merges `ctrl+GENE` / `GENE+ctrl` into `GENE`; keeps `GENE1+GENE2` and `ctrl`.
+- `has_all_embeddings(pert, emb_dict)`: checks all atomic genes have embeddings.
+- `compare_expected(observed)`: compares observed split values with `EXPECTED`; returns one row per check with match and exact-order match.
+- `load_gene_embeddings(data_dir)`: loads GenePT pickle, converts to float32 arrays.
+- `_read_counts_csr(h5ad, chunk_size=4096, layer="counts")`: chunked h5py read into sparse CSR.
+- `load_norman(data_dir, verbose)`: applies tutorial steps 1.1-1.2, returns adata + loaded info.
+- `prepare_norman(data_dir, seed=42, ...)`: full pipeline, returns adata, adata_train, adata_eval, gene_embeddings, holdout lists, train/seen/eval perturbation lists, observed dict.
+
+Constants: `DELIMITER="+"`, `CONTROL_LABEL="ctrl"`, `PERTURBATION_KEY="perturbation"`, `N_HOLDOUT_SINGLE=5`, `N_HOLDOUT_COMBO=5`, `SPLIT_SEED=42`, `N_SEEN_EVAL=20`.
+
+`EXPECTED` dict holds all 17 reference values, including holdout lists.
+
+## 6. Model configuration (official tutorial, unchanged)
+
+Architecture (notebook 02, perturbation tutorial): `n_layers=2, n_hidden=128, n_latent_shared=32, n_latent_attribute=32, dropout_rate=0.1, weighted_classifier=False`.
+
+Notebook 01 (Kang) uses `weighted_classifier=True, cell_type_included=True` (Kang tutorial values).
+
+Training: `max_epochs=1000, batch_size=256, recon_weight=20, cf_weight=0.8, beta=0.003, clf_weight=0.05, adv_clf_weight=0.014, adv_period=5, n_cf=1, early_stopping_patience=6, early_stopping=True, save_best=True, kappa_optimizer2=False, n_epochs_pretrain_ae=0`.
+
+Plan: `lr=0.003, weight_decay=0.00005, ensemble_method_cf=True, lr_patience=5, lr_factor=0.5, lr_scheduler_metric='loss_validation', n_epochs_kl_warmup=10`.
+
+Seeds: `scvi.settings.seed = 42`; split seed 42; eval seen-subset seed 42; `torch.set_float32_matmul_precision('medium')`.
+
+`predict_perturbations`: source `ctrl`, 500 control cells sampled with Python `random.seed(0)` + `random.sample` (API default seed 0); `x_true` = all cells of the perturbation; model reads `adata.layers['counts']`.
+
+## 7. Notebook generation (`scripts/build_notebooks.py`)
+
+- Generates all three notebooks as `.ipynb` files from Python source.
+- `md()` and `code()` helpers build cells; `notebook()` adds cell ids and metadata.
+- `COMMON_HEADER` sets up imports, ROOT path, seeds, env vars (`CELLDISECT_RUN_TAG`, `CELLDISECT_MAX_EPOCHS`, `CELLDISECT_SAVE_MODEL`), output dirs, device.
+- Rebuilding overwrites executed notebooks; re-run smoke to refresh outputs.
+- Notebooks:
+  - `01_basic_counterfactual_tutorial.ipynb`: Kang PBMC counterfactual (data availability UNVERIFIED).
+  - `02_perturbation_prediction_tutorial.ipynb`: Norman perturbation prediction (main analysis).
+  - `03_independent_analysis.ipynb`: baselines, failure analysis, effect size.
+
+## 8. Evaluation code (`src/evaluation.py`)
+
+### 8.1 Independent metric implementation
+
+`independent_perturbation_metrics(pred, true, ctrl, top_n_de=20)`:
+
+- Applies `log1p` to all inputs, takes cell means for 2-D arrays.
+- `delta_pred = pred_mean - ctrl_mean`; `delta_true = true_mean - ctrl_mean`.
+- Top-N DE genes = `argsort(-abs(delta_true))[:top_n_de]`.
+- Returns: `pearson_mean`, `pearson_delta`, `mse`, `top{N}_de_pearson`, `top{N}_de_cosine`.
+- `_pearson` returns NaN when denom is 0 (constant input).
+
+Cross-checked against `celldisect.perturbation_metrics` on random data (rtol 1e-9). Tests pass.
+
+### 8.2 Log-space profiles and baselines
+
+- `perturbation_log_means(adata)`: mean of `log1p(counts)` per perturbation label. Reads sparse counts in chunks (no dense copy). Returns dict.
+- `control_counts(adata_eval, n_source=500, seed=0)`: samples source control cells exactly as the model does (`random.seed(seed)` + `random.sample`). Returns count-scale array.
+- `sample_true(adata_eval, pert, ...)`: all true cells of pert (count scale).
+- `_to_count_scale(log_mean_pred, n_rows)`: broadcasts a log-space mean profile to n_rows and applies `expm1` (metric reapplies `log1p`).
+- `metric_on_log_pred(pred_log_mean, x_ctrl, x_true, metric_fn, top_n_de)`: runs metric on a baseline prediction.
+
+### 8.3 Baseline definitions (`baseline_predictions`)
+
+All baselines use the same source control cells (seed 0, see `control_counts`), the same true cells, and the same metric function. Built in log1p space, passed through `expm1`.
+
+- **B0_control**: predict no change (`x_pred = x_ctrl`). `pearson_delta` is NaN (zero delta has no correlation); `top20_de_cosine` ~ 0; `pearson_mean` high.
+- **B1_mean_delta**: `x_pred = x_ctrl + mean over all training perturbations (mean_true_p - mean_ctrl)` in log1p space. A single global "average effect".
+- **B2_random_delta**: `x_pred = x_ctrl + delta` of one seed-matched random training perturbation (same type: single for single, combo for combo). 5 deterministic draws per evaluated perturbation, seeds from `[seed, perturbation_index, draw]`. Report mean over 5 draws.
+- **B3_additive** (combos only): for combo `A+B`, `x_pred = x_ctrl + delta_A + delta_B`, where `delta_A`, `delta_B` are the observed mean log1p deltas of single perturbations A and B if in training set, else the mean single delta. No B3 rows for single perturbations.
+
+### 8.4 Summarize
+
+`summarize_metrics(df, group_cols, model_col)`: mean, median, min, max per group. NaN values skipped and counted (`{metric}_n_nan`).
+
+## 9. Visualization code (`src/visualization.py`)
+
+Helpers (all save a PNG and close the figure; arrays are count-scale, functions apply log1p):
+
+- `GROUP_ORDER`, `COLORS` (method color map).
+- `plot_scatter_top_de(x_pred, x_true, x_ctrl, title, out_path, top_n_de=20)`: scatter of predicted vs true log1p mean expression, all genes (left) and top DE genes (right).
+- `plot_metric_boxplots(df, out_path, method, metrics, title)`: boxplot with points per metric, grouped by (split, type). Handles tables with or without a `method` column.
+- `plot_method_bars(agg, out_path, metrics, methods, title)`: bar panels of group means per method.
+- `plot_effect_size(effect_df, out_path, title)`: ratio of predicted delta norm to true delta norm per perturbation (1 = correct effect size).
+
+## 10. Tests (`tests/`)
+
+18 tests total. Run: `tools/envs/celldisect/python.exe -m pytest tests -q` -> 18 passed (40.25 s).
+
+`tests/test_data_integrity.py` (7 tests, skipped if data absent): label normalization, integer counts, non-empty cells, split sizes and holdouts, no holdout leakage into training, eval set has all groups, embeddings present for all atomic genes, zero control embedding.
+
+`tests/test_metrics.py` (11 tests): keys match official; independent matches official on random data (rtol 1e-9); perfect prediction; no-change baseline (NaN pearson_delta, cosine 0, high pearson_mean); scale-insensitivity of Pearson-delta and cosine; manual MSE; `compare_expected`; control sampling matches model; baseline definitions (B0 NaN pearson_delta, B3 combos only + additive formula, B2 3 draws, determinism); visualization helpers; `summarize_metrics`.
+
+Toy-data block checks: tutorial comparison helper, baseline definitions, figure helpers.
+
+## 11. Smoke run (plumbing only, NOT evidence of model quality)
+
+- Notebook 02, `CELLDISECT_RUN_TAG=smoke`, `CELLDISECT_MAX_EPOCHS=2`, GPU (RTX 3050 Ti, 4.29 GB VRAM), JAX on CPU.
+- Training: 2 epochs in 31.3 s (15.7 s per epoch). `saved=false` (`CELLDISECT_SAVE_MODEL=0`).
+- Predictions for 30 perturbations (5 unseen single, 5 unseen combo, 20 seen), 500 source control cells.
+- Per-perturbation metrics table has 30 rows, no missing values.
+- Group means (2 epochs, not meaningful for quality): seen pearson_delta 0.129 (20 perts), unseen 0.082 (10 perts). These show only that the pipeline produces finite values.
+- Figures: scatter plots for 4 example perturbations, histograms, bar plot.
+- Notebook 03 (same smoke metrics): B0 `pearson_delta` NaN as expected; B0 `pearson_mean` 0.973-0.994 across groups (the "pearson_mean trap" is real); B0/B1/B2 baselines computed for all 30 perturbations, B3 (combos only) for 17; win counts table saved; effect-size step skipped because `model.pt` is absent.
+
+Baseline smoke results (plumbing only, 2 epochs):
+
+| group (n perts) | model | B1 mean delta | B2 random delta (mean of 5) | B3 additive (combos only) |
+|---|---|---|---|---|
+| seen single (8) | 0.133 | 0.380 | 0.247 | - |
+| seen combo (12) | 0.125 | 0.756 | 0.481 | 0.915 |
+| unseen single (5) | 0.074 | 0.749 | 0.439 | - |
+| unseen combo (5) | 0.089 | 0.777 | 0.385 | 0.928 |
+
+Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 23/30 and on MSE 0/30; vs B1 2/30 (`pearson_delta`), 5/30 (`top20_de_cosine`), 2/30 (MSE); vs B2 3/30, 11/30, 6/30; vs B3 (17 combos) 0/17 on all three metrics.
+
+## 12. Problems found and how they were handled
+
+| Problem | Handling | Status |
+|---|---|---|
+| Default conda channels need Terms-of-Service acceptance | use conda-forge only | PASSED |
+| `pkg_resources` missing for scvi-tools 0.20.3 | `setuptools<81` (80.10.2) | PASSED |
+| Dense counts layer (1.71 GB) out-of-memory on filter; `read_h5ad(backed='r')` also loads it | chunked h5py read into sparse CSR; split values and `data_inspection.json` unchanged | PASSED |
+| IPython 8.23 vs typing_extensions 4.5.0 (`TypeAliasType`) | pin ipython 8.12.3, ipykernel 6.25.0 | PASSED |
+| `model.history_` is a dict, not DataFrame | notebooks handle both | PASSED |
+| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. full GenePT dict: pickle 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. Save/load must be verified on Linux | UNVERIFIED (Windows) |
+| Two novel metric tests failed | test data was wrong (narrow gene baseline range; non-linear log1p scaling); tests fixed, metrics untouched; 6/6 pass | PASSED |
+| Code review fixes (baselines, data prep, visualization, notebooks) | matched control sampling; B2 5 draws; B3 combos only; chunked sparse reads; shared helpers; tests added | PASSED (18 tests, byte-identical data inspection JSON) |
+
+## 13. Code review fixes (post-smoke)
+
+A review pass after the smoke run changed the baseline code and regenerated the smoke outputs. Model code was not changed.
+
+- `src/evaluation.py`: baselines now sample the same 500 control cells as the model (`random.seed(0)` + `random.sample`); B2 makes 5 deterministic draws per perturbation with seeds `[seed, perturbation_index, draw]`; B3 computed for combos only; `perturbation_log_means` reads sparse counts in chunks; `summarize_metrics` guards all-NaN metrics.
+- `src/data_prep.py`: added `compare_expected`; `_read_counts_csr` reads the dense `counts` layer from disk with h5py in 4096-row chunks; `load_norman` filters cells before assigning `layers['counts']`.
+- `src/data_inspection.py`: reads metadata with h5py and `anndata._io.specs.registry.read_elem`; uses `compare_expected`.
+- `src/visualization.py`: fixed the `plot_metric_boxplots` method filter, the jitter helper, multi-metric `plot_method_bars`, and the `plot_effect_size` title parameter.
+- `scripts/build_notebooks.py`: notebooks 02 and 03 use the shared helpers (`compare_expected`, `plot_scatter_top_de`, `plot_metric_boxplots`, `plot_method_bars`, `plot_effect_size`, `METHOD_COLORS`); removed an unused import; merged the `n_perts` column; added cell ids; updated text.
+- `tests/test_metrics.py`: added tests for `compare_expected`, control-sampling match, baseline definitions, visualization helpers, and `summarize_metrics`.
+- Docs and reports updated (`experiment_protocol.md`, `limitations.md`, `reproducibility.md`, `environment_report.md`, `implementation_plan.md`, `technical_report.md`, `final_research_summary.md`).
+
+Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `src/data_inspection.py` exit 0 with JSON byte-identical to the earlier run (all 17 checks match); notebooks 02 and 03 smoke re-executed successfully (exit 0, outputs refreshed).
+
+## 14. Git, bundle, and transfer
+
+- Local git repo only, branch `main`, no remote.
+- Repo-local identity: `Kebabi-Dev <Kebabi-Dev@localhost>` (global was empty).
+- Commits:
+  - `18358e6` Initial local snapshot of the CellDISECT exploration for transfer to the Linux GPU machine.
+  - `7008dc5` Update interim reports and docs with smoke baseline numbers and code review fixes.
+  - `896fc4e` Add transfer checklist for Linux GPU handoff.
+- `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), tools/, tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
+- Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (113,870 bytes), verified and test-cloned.
+- `docs/transfer_checklist.md` added with bundle path, verification steps, pilot/full commands, 2-hour authorization rule, output-copy rules. Ships inside the bundle.
+
+## 15. Pending work (Linux GPU machine)
+
+1. Clone bundle, run `scripts/setup_linux.sh`, `tools/verify_env.py`.
+2. Download data, run `src/data_inspection.py` (expect all 17 checks match), run tests (expect 18 passed).
+3. Pilot: `CELLDISECT_RUN_TAG=pilot CELLDISECT_MAX_EPOCHS=10`, notebooks 02 and 03. Check `model.pt` save/load (about 0.9 GB) and `notebook03_effect_size.csv`.
+4. Report projected full-run time; ask authorization if > 2 h.
+5. Full run: `CELLDISECT_RUN_TAG=full CELLDISECT_MAX_EPOCHS=1000`, notebooks 02 and 03.
+6. Try Kang download (`--kang`), run notebook 01 if available.
+7. Copy back only small outputs (CSV/JSON/PNG/executed notebooks).
+8. Update `reports/technical_report.md`, `reports/final_research_summary.md`, `docs/limitations.md`, `README.md` with real numbers.
+
+## 16. Key limitations (current stage)
+
+- No tutorial-config run yet; only 2-epoch smoke. Every quality claim about CellDISECT on Norman is UNVERIFIED until the full run on Linux.
+- `model.save()` unverified on Windows (MemoryError). Save/load pending Linux pilot.
+- Kang notebook not run (data not downloaded; UNVERIFIED).
+- JAX GPU not tested on Windows (not supported); CUDA JAX on Linux UNVERIFIED.
+- Small unseen groups (n=5 single, n=5 combo); one random split (seed 42); only 20 of 222 training perturbations evaluated as seen.
+- One cell line (Norman K562); no cell-type covariate.
+- `pearson_mean` is not a perturbation-effect metric (B0 scores 0.97-0.99).
+- `pearson_delta` is NaN for B0 (zero delta has no correlation).
+- Pearson delta and cosine ignore effect size (scale-insensitive).
+- Top-20 DE genes chosen with ground truth (oracle selection flatters all methods).
+- Paper is a preprint; author-reported claims not peer reviewed and not reproduced here.
+
+## 17. Evidence ledger
+
+- PASSED: environment build + verification; data download sizes + SHA256; 17/17 split checks; 18/18 tests; notebook 02 smoke run end-to-end; notebook 03 smoke run (baselines B0-B3, win counts, failure table) with effect-size step skipped; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta.
+- UNVERIFIED: Linux setup, CUDA JAX on Linux, model save/load (about 0.9 GB checkpoint), pilot/full training, model-vs-baseline conclusions, Kang notebook.
+- FAILED / BLOCKED: none.
