@@ -4,7 +4,7 @@ Status: dated snapshot (2026-12-21), updated after the first pilot run, matched 
 If the two files differ, use `docs/upload_and_run_guide.md`.
 
 Repo: `https://github.com/Kebabist/CellDISECT-Research-Exploration` (private, branch `main`).
-Newest code: commit `3a0bab6` (CPU JAX, tracked `tools/verify_env.py`, resource caps).
+Newest code: commit `aeff26e` or newer on `main` (includes tmux full-run commands, CPU JAX, tracked `tools/verify_env.py`, resource caps).
 
 ## 1. Update an existing clone (do this first on the Linux machine)
 
@@ -21,7 +21,7 @@ git log --oneline -3
 ls tools/verify_env.py
 ```
 
-Expected: the top commit is `3a0bab6 Use CPU JAX on Linux, add verify script, cap GPU and CPU use` or a newer one.
+Expected: the top commit is the newest one on `main` (`aeff26e` or newer), for example the tmux full-run commands commit.
 Expected: `tools/verify_env.py` exists.
 If `git pull` fails because local changes would be overwritten, run `git checkout -- notebooks/` first.
 If the clone came from the bundle, set GitHub as `origin` first:
@@ -66,14 +66,14 @@ cd CellDISECT-Research-Exploration
 git log --oneline -3
 ```
 
-Expected: a list of commits. The top line is `3a0bab6 Use CPU JAX on Linux, add verify script, cap GPU and CPU use` or a newer one.
+Expected: a list of commits. The top line is the newest commit (`aeff26e` or newer).
 
 ### Offline option: clone from the bundle
 
 Use this only if the Linux machine has no GitHub access.
 The bundle must include `HEAD`. A bundle made without `HEAD` clones as an empty folder with the warning `remote HEAD refers to nonexistent ref`.
 
-Copy the bundle (138,855 bytes, commit `3a0bab6`) to the Linux machine, then run:
+Copy the bundle to the Linux machine, then run:
 
 ```bash
 mkdir -p ~/work
@@ -175,7 +175,7 @@ First pilot result (2026-12-21, old clone without caps, already done):
 cd ~/work/CellDISECT-Research-Exploration
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate celldisect
-git log --oneline -1                      # expect c266647 or newer
+git log --oneline -1                      # expect aeff26e or newer
 which python                              # expect .../envs/celldisect/bin/python
 python tools/verify_env.py                # expect "ok": true
 nvidia-smi                                # check free VRAM

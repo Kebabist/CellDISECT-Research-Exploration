@@ -3,7 +3,7 @@
 This file documents how to move this project to the Linux GPU machine and back.
 Preferred transport: the private GitHub repository `https://github.com/Kebabist/CellDISECT-Research-Exploration` (branch `main`). Log in as `Kebabist` with a token or an SSH key.
 
-Offline alternative: the bundle `D:\Disect\CellDISECT-Research-Exploration.bundle` (138,855 bytes, about 136 KB; git bundle with `HEAD` and branch `main` at commit `3a0bab6`, 2026-12-21). Rebuild it with `HEAD` (`git bundle create <file> HEAD --branches --tags`); without `HEAD` a clone gives an empty folder.
+Offline alternative: the bundle `D:\Disect\CellDISECT-Research-Exploration.bundle` (git bundle with `HEAD` and branch `main` at the newest commit). Rebuild it with `HEAD` (`git bundle create <file> HEAD --branches --tags`); without `HEAD` a clone gives an empty folder.
 
 ## 1. Copy the bundle to the Linux machine
 

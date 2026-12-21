@@ -133,7 +133,7 @@ git push origin main
 git bundle create D:/Disect/CellDISECT-Research-Exploration.bundle HEAD --branches --tags
 git bundle verify D:/Disect/CellDISECT-Research-Exploration.bundle
 
-# on the Linux machine (existing clone; the bundle was 138,855 bytes at commit 3a0bab6)
+# on the Linux machine (existing clone; the bundle is the offline alternative to GitHub)
 mkdir -p ~/pilot_backup && cp notebooks/02_*.ipynb notebooks/03_*.ipynb ~/pilot_backup/
 git checkout -- notebooks/
 git pull origin main
