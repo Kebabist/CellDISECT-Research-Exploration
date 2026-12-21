@@ -4,7 +4,7 @@ Status: dated snapshot (2026-12-21), updated after the first pilot run, matched 
 If the two files differ, use `docs/upload_and_run_guide.md`.
 
 Repo: `https://github.com/Kebabist/CellDISECT-Research-Exploration` (private, branch `main`).
-Newest code: commit `aeff26e` or newer on `main` (includes tmux full-run commands, CPU JAX, tracked `tools/verify_env.py`, resource caps).
+Newest code: the newest commit on `main` (at least `aeff26e`; includes tmux full-run commands, CPU JAX, tracked `tools/verify_env.py`, resource caps, Kang check steps).
 
 ## 1. Update an existing clone (do this first on the Linux machine)
 
@@ -21,7 +21,7 @@ git log --oneline -3
 ls tools/verify_env.py
 ```
 
-Expected: the top commit is the newest one on `main` (`aeff26e` or newer), for example the tmux full-run commands commit.
+Expected: the top commit is the newest one on `main` (for example the Kang check steps commit).
 Expected: `tools/verify_env.py` exists.
 If `git pull` fails because local changes would be overwritten, run `git checkout -- notebooks/` first.
 If the clone came from the bundle, set GitHub as `origin` first:
@@ -66,7 +66,7 @@ cd CellDISECT-Research-Exploration
 git log --oneline -3
 ```
 
-Expected: a list of commits. The top line is the newest commit (`aeff26e` or newer).
+Expected: a list of commits. The top line is the newest commit on `main`.
 
 ### Offline option: clone from the bundle
 
@@ -175,7 +175,7 @@ First pilot result (2026-12-21, old clone without caps, already done):
 cd ~/work/CellDISECT-Research-Exploration
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate celldisect
-git log --oneline -1                      # expect aeff26e or newer
+git log --oneline -1                      # expect the newest commit on main
 which python                              # expect .../envs/celldisect/bin/python
 python tools/verify_env.py                # expect "ok": true
 nvidia-smi                                # check free VRAM
@@ -284,5 +284,25 @@ git add -f results/tables/runs/full results/figures/runs/full
 
 Never add checkpoints or data files to git.
 On Linux, pull new commits with `git pull origin main` (set `origin` to GitHub first if you cloned from the bundle).
+
+## 9. Optional: check the Kang file before notebook 01
+
+The Kang file is Google Drive id `1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp`. The target is `data/kang_normalized_hvg.h5ad`.
+
+```bash
+curl -sIL "https://drive.google.com/uc?export=download&id=1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp" | head -n 20
+python src/download_data.py --data-dir data --kang
+ls -lh data/kang_normalized_hvg.h5ad
+python -c "import h5py; f=h5py.File('data/kang_normalized_hvg.h5ad','r'); print(list(f.keys()))"
+python -c "import anndata as ad; a=ad.read_h5ad('data/kang_normalized_hvg.h5ad', backed='r'); print(a.shape); print(list(a.obs.columns)); print(list(a.layers.keys()))"
+```
+
+Expected: HTTP 200; `present: data/kang_normalized_hvg.h5ad`; shape about 13,576 cells x 5,000 genes; `cell_type` and `condition` in `obs`; a `split_CD14 Mono` column; `counts` in `layers`. An HTML page with `Quota exceeded` or `Sign in` means the file is not reachable.
+
+Record the result:
+- Success: record Kang as PASSED in `docs/environment_report.md`, in `data/CHECKSUMS.md` (written by the script) and in the report evidence ledgers. Add the download date.
+- Failure: record notebook 01 as BLOCKED with the exact message, command and date in `docs/environment_report.md` and the evidence ledgers. Do not swap in a different Kang file from another source without recording it as a deviation in `docs/reproducibility.md` section 5.
+
+Then run notebook 01 with tag `pilot` (10 epochs). Use tag `full` only after the time estimate and approval. `kang_notebook01_plan.md` has the exact tmux commands.
 
 The full guide (`docs/upload_and_run_guide.md`) has more details, including all common problems.

@@ -9,7 +9,7 @@ Only start the full run after the user approves it (the pilot projects 2 h 13 mi
 cd ~/work/CellDISECT-Research-Exploration
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate celldisect
-git log --oneline -1                      # expect c266647 or newer
+git log --oneline -1                      # expect the newest commit on main
 which python                              # expect .../envs/celldisect/bin/python
 python tools/verify_env.py                # expect "ok": true
 nvidia-smi                                # check free VRAM

@@ -46,8 +46,8 @@ cd CellDISECT-Research-Exploration
 git log --oneline -3
 ```
 
-Expected: a list of commits. The top line is the newest commit (for example
-`Use CPU JAX on Linux, add verify script, cap GPU and CPU use`, commit `3a0bab6`, or a newer one).
+Expected: a list of commits. The top line is the newest commit on `main` (for example
+`Describe the bundle without a size and commit the Kang plan`).
 
 ### Option B: SSH key
 
@@ -82,8 +82,7 @@ git log --oneline -3
 ls tools/verify_env.py
 ```
 
-Expected: the top commit is `3a0bab6 Use CPU JAX on Linux, add verify script, cap GPU and CPU use`
-or a newer one, and `tools/verify_env.py` exists.
+Expected: the top commit is the newest commit on `main` (at least `Describe the bundle without a size and commit the Kang plan`), and `tools/verify_env.py` exists.
 If `git pull` fails because local changes would be overwritten, run `git checkout -- notebooks/` first.
 If the clone came from the bundle, set GitHub as `origin` first (section 2).
 
@@ -294,7 +293,7 @@ First pilot result (2026-12-21, old clone without caps, already done):
 cd ~/work/CellDISECT-Research-Exploration
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate celldisect
-git log --oneline -1                      # expect c266647 or newer
+git log --oneline -1                      # expect the newest commit on main
 which python                              # expect .../envs/celldisect/bin/python
 python tools/verify_env.py                # expect "ok": true
 nvidia-smi                                # check free VRAM
@@ -394,11 +393,39 @@ If notebook 02 must retrain, delete `checkpoints/full/notebook02_norman` first.
 
 ## 9. Optional Kang notebook 01
 
+### 9.1 Check the Kang file before notebook 01
+
+The Kang file is Google Drive id `1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp`. The target is `data/kang_normalized_hvg.h5ad`.
+
+Quick reachability check. Look for HTTP 200. An HTML page with `Quota exceeded` or `Sign in` means the file is not reachable.
+
+```bash
+curl -sIL "https://drive.google.com/uc?export=download&id=1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp" | head -n 20
+```
+
+Download with the project script (uses `gdown` from the lock) and validate the file:
+
 ```bash
 python src/download_data.py --data-dir data --kang
+ls -lh data/kang_normalized_hvg.h5ad
+python -c "import h5py; f=h5py.File('data/kang_normalized_hvg.h5ad','r'); print(list(f.keys()))"
+python -c "import anndata as ad; a=ad.read_h5ad('data/kang_normalized_hvg.h5ad', backed='r'); print(a.shape); print(list(a.obs.columns)); print(list(a.layers.keys()))"
+```
+
+Expected: `present: data/kang_normalized_hvg.h5ad`; shape about 13,576 cells x 5,000 genes; `cell_type` and `condition` in `obs`; a `split_CD14 Mono` column; `counts` in `layers`.
+
+### 9.2 Record the result
+
+- If the checks pass: record Kang as PASSED in `docs/environment_report.md`, in `data/CHECKSUMS.md` (written by the script) and in the report evidence ledgers. Add the download date.
+- If the curl check returns an error page, the script prints `Kang file NOT available`, or the file fails the h5ad checks: record notebook 01 as BLOCKED with the exact message, command and date in `docs/environment_report.md` and the evidence ledgers. Do not swap in a different Kang file from another source without recording it as a deviation in `docs/reproducibility.md` section 5.
+
+### 9.3 Run notebook 01
+
+```bash
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/01_basic_counterfactual_tutorial.ipynb
 ```
 
+Start with tag `pilot` (10 epochs). Use tag `full` only after the time estimate and user approval.
 Notebook 01 also reads `CELLDISECT_RUN_TAG` and `CELLDISECT_MAX_EPOCHS`.
 Export them if the shell does not keep them from step 8.
 If the Kang file is not reachable, mark notebook 01 as UNVERIFIED or BLOCKED.
