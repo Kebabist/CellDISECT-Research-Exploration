@@ -1,14 +1,14 @@
 # Limitations
 
-Status: 2026-12-19, after Phase 0-3 and the Windows smoke test. Model-quality limitations will be added after the Linux full run. Evidence labels: PASSED / FAILED / UNVERIFIED / BLOCKED.
+Status: 2026-12-21, after Phase 0-3, the Windows smoke test, and the Linux pilot (modified pilot, 10 epochs). Model-quality limitations will be added after the Linux full run. Evidence labels: PASSED / FAILED / UNVERIFIED / BLOCKED.
 
 ## 1. Evidence and scope limits (current stage)
 
-1. **No tutorial-config run yet.** Only a 2-epoch smoke test ran (Windows, RTX 3050 Ti). Its metrics are plumbing checks, not results. Every quality claim about CellDISECT on Norman is **UNVERIFIED** until the `full` run on the Linux machine. (UNVERIFIED)
-2. **Smoke run skipped model saving.** `model.save()` raised `MemoryError` on this laptop (scvi `save()` pickles `init_params_` with the full GenePT dict, 0.88 GB pickle). Save/load is UNVERIFIED on Windows and not yet tested on Linux. Notebook 03 skipped the effect-size check in the smoke run for the same reason. (UNVERIFIED)
+1. **No tutorial-config run yet.** Only a 2-epoch smoke test (Windows, RTX 3050 Ti) and a 10-epoch modified pilot (Linux, GTX 1080 Ti, 79.8 s, 7.98 s/epoch) ran. Their metrics are pipeline checks, not results. Every quality claim about CellDISECT on Norman is **UNVERIFIED** until the `full` run on the Linux machine. The full run awaits user authorization (projected upper bound 2 h 13 min). (UNVERIFIED)
+2. **Checkpoint save passes on Linux, load is untested.** `model.save()` raised `MemoryError` on this laptop (scvi `save()` pickles `init_params_` with the full GenePT dict, 0.88 GB pickle). On the Linux pilot the checkpoint was saved (`saved: true`, PASSED). The pilot did not reload the model (`reloaded: false`), and the notebook 03 effect-size check on the saved checkpoint is UNVERIFIED (`notebook03_effect_size.csv` not confirmed). Notebook 03 skipped the effect-size check in the Windows smoke run. (UNVERIFIED)
 3. **Kang notebook not run.** The Kang h5ad (Google Drive) was not downloaded. Its availability is UNVERIFIED. (UNVERIFIED)
-4. **JAX GPU not tested on Windows** (not supported there; JAX ran on CPU). CUDA JAX on the Linux machine is UNVERIFIED.
-5. **One hardware run each.** GPU kernels are not bitwise deterministic; numbers can differ slightly across GPUs, drivers and library builds.
+4. **JAX GPU is not used.** JAX ran on CPU on Windows (no GPU JAX on Windows). The notebooks now default to `JAX_PLATFORMS=cpu` on both machines because CellDISECT does not run JAX compute. The old CUDA JAX install command in `scripts/setup_linux.sh` was broken and is removed. (PASSED for CPU JAX; the Linux fix is UNVERIFIED until run on Linux.)
+5. **One hardware run each.** GPU kernels are not bitwise deterministic; numbers can differ slightly across GPUs, drivers and library builds. The Linux pilot (10 epochs) ran on the old clone before the resource caps and the CPU JAX default, so it used no cap settings; a short capped rerun is UNVERIFIED.
 6. **Paper is a preprint.** Author-reported claims (for example, gains against Biolord and scDisInFact) are not peer reviewed and were not reproduced here.
 
 ## 2. Data and protocol limits

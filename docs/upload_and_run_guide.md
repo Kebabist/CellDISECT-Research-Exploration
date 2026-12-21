@@ -47,7 +47,7 @@ git log --oneline -3
 ```
 
 Expected: a list of commits. The top line is the newest commit (for example
-`Add GitHub pull steps to upload and run guide`).
+`Use CPU JAX on Linux, add verify script, cap GPU and CPU use`, commit `3a0bab6`, or a newer one).
 
 ### Option B: SSH key
 
@@ -66,6 +66,26 @@ git clone git@github.com:Kebabist/CellDISECT-Research-Exploration.git
 cd CellDISECT-Research-Exploration
 git log --oneline -3
 ```
+
+## 1b. Update an existing clone on Linux
+
+If the Linux machine already has an old clone (it ran the first pilot on 2026-12-21),
+update it first. The old notebooks contain the pilot outputs.
+
+```bash
+cd ~/work/CellDISECT-Research-Exploration
+mkdir -p ~/pilot_backup
+cp notebooks/02_perturbation_prediction_tutorial.ipynb notebooks/03_independent_analysis.ipynb ~/pilot_backup/
+git checkout -- notebooks/
+git pull origin main
+git log --oneline -3
+ls tools/verify_env.py
+```
+
+Expected: the top commit is `3a0bab6 Use CPU JAX on Linux, add verify script, cap GPU and CPU use`
+or a newer one, and `tools/verify_env.py` exists.
+If `git pull` fails because local changes would be overwritten, run `git checkout -- notebooks/` first.
+If the clone came from the bundle, set GitHub as `origin` first (section 2).
 
 ## 2. Alternative: pull the project from the bundle (offline)
 
@@ -134,6 +154,17 @@ python tools/verify_env.py
 
 Expected: exit code 0, `"ok": true`, and `"torch_cuda_available": true`.
 Read the printed JSON. `jax_devices` shows the CPU (for example `TFRT_CPU_0`). This is expected.
+
+Then check the package versions:
+
+```bash
+python -m pip check
+python -c "import numpy, scipy; print(numpy.__version__, scipy.__version__)"
+```
+
+Expected: `No broken requirements found.` and `1.26.4 1.12.0`.
+If the old environment has numpy 2.x or scipy 1.15 (from the old CUDA JAX install), run `bash scripts/setup_linux.sh` again.
+It reuses the env and reinstalls the locked packages.
 
 Note on JAX: the old command `pip install -U "jax[cuda12_pip]==0.4.23"` is wrong for this lock.
 pip reads the extra as `cuda12-pip` (jax 0.4.23 defines `cuda12_pip`), so the extra can be skipped.
@@ -237,13 +268,23 @@ cat results/tables/runs/pilot/notebook02_train_info.json
 Look for:
 - `saved`: true
 - `seconds_per_epoch`: a number
+- `gpu_memory_fraction`: 0.5 (new notebooks only; absent in the first pilot)
+- `jax_platform`: `cpu` (new notebooks only; absent in the first pilot)
 
 Notebook 03 loads the saved checkpoint for the effect-size check.
 If `results/tables/runs/pilot/notebook03_effect_size.csv` exists, model save and load worked.
+Check with `ls results/tables/runs/pilot/`.
 
 Compute the full-run time estimate: seconds_per_epoch times 1000.
 This is an upper bound; early stopping can stop before 1000 epochs.
 If the estimate is more than 2 hours, stop and ask the user for authorization before the full run.
+
+First pilot result (2026-12-21, old clone without caps, already done):
+- 10 epochs in 79.8 s (7.9769 s per epoch) on a GTX 1080 Ti (11.7 GB VRAM).
+- `saved: true`, `reloaded: false`. Notebook 03 ran; `notebook03_effect_size.csv` is not confirmed yet.
+- Full-run projection: 2 h 13 min upper bound; about 1 h 16 min if early stopping at epoch 568.
+- The full run waits for user authorization.
+- Run a short pilot again after the update to confirm the resource caps and the CPU JAX default.
 
 ## 8. Full run on Linux (only after authorization)
 
@@ -356,7 +397,9 @@ They are not our evidence.
   Run `git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
 - `model.save()` MemoryError on Windows: use `CELLDISECT_SAVE_MODEL=0`. Test save on Linux.
 - JAX install warning or CUDA JAX error: not needed. The lock keeps `jax==0.4.23` on CPU; CellDISECT runs no JAX compute. Do not install `jax[cuda12_pip]`.
-- `can't open file .../tools/verify_env.py`: the clone is old (this file was not tracked before). Run `git pull origin main`.
+- `can't open file .../tools/verify_env.py`: the clone is old (this file was not tracked before). Back up and reset the notebooks, then run `git pull origin main` (section 1b).
+- `git pull` fails because local changes in `notebooks/` would be overwritten: save the pilot notebooks, then run `git checkout -- notebooks/` (section 1b).
+- `pip check` reports numpy or scipy conflicts: the old CUDA JAX install changed the versions. Run `bash scripts/setup_linux.sh` again to reinstall the locked packages.
 - `verify_env.py` prints `"ok": false`: read the `problems` list in the output.
 - CUDA out of memory during training: check `nvidia-smi` for other GPU apps. The default cap is 0.5 of total VRAM. Raise it only if the desktop has enough free VRAM.
 - scipy or torch version mismatch: use `requirements-lock.txt`.

@@ -1,6 +1,6 @@
 # Implementation Report — CellDISECT Research Exploration
 
-Date: 2026-12-20. Status: interim. The tutorial-config (full) training run and final numbers are pending on the Linux GPU machine.
+Date: 2026-12-20, updated 2026-12-21 with the Linux pilot results. Status: interim. The tutorial-config (full) training run and final numbers are pending on the Linux GPU machine.
 
 Labels used: **PASSED** (seen in our own run), **FAILED**, **UNVERIFIED** (not run or not checked), **BLOCKED**. Numbers from the paper or from the authors' tutorial output are "author-reported" and are not our evidence. The paper is a preprint (bioRxiv 2025.06.03.657578, not peer reviewed).
 
@@ -17,9 +17,9 @@ Labels used: **PASSED** (seen in our own run), **FAILED**, **UNVERIFIED** (not r
 | Windows laptop (this workspace): RTX 3050 Ti 4 GB, 15.6 GB RAM, everything on `D:` | code, environment, data inspection, tests, smoke tests, docs | no full training |
 | Linux GPU machine (user-owned) | pilot and full training runs, final model metrics | needs NVIDIA GPU (>=8 GB VRAM preferred), >=16 GB RAM |
 
-- Rule: the Windows machine holds the single source of truth (git repo, local only, no remote).
+- Rule: the Windows machine holds the single source of truth (git repo, private GitHub remote `Kebabist/CellDISECT-Research-Exploration`, branch `main`).
 - Data and checkpoints are never committed.
-- The Linux machine receives code through a git bundle (`CellDISECT-Research-Exploration.bundle`).
+- The Linux machine receives code from GitHub or, offline, through a git bundle (`CellDISECT-Research-Exploration.bundle`).
 
 ## 3. Environment setup (Windows, all on D:)
 
@@ -232,7 +232,7 @@ Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 2
 | Dense counts layer (1.71 GB) out-of-memory on filter; `read_h5ad(backed='r')` also loads it | chunked h5py read into sparse CSR; split values and `data_inspection.json` unchanged | PASSED |
 | IPython 8.23 vs typing_extensions 4.5.0 (`TypeAliasType`) | pin ipython 8.12.3, ipykernel 6.25.0 | PASSED |
 | `model.history_` is a dict, not DataFrame | notebooks handle both | PASSED |
-| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. full GenePT dict: pickle 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. Save/load must be verified on Linux | UNVERIFIED (Windows) |
+| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. full GenePT dict: pickle 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. On the Linux pilot `saved: true` | FAILED on Windows; save PASSED on Linux; load UNVERIFIED |
 | Two novel metric tests failed | test data was wrong (narrow gene baseline range; non-linear log1p scaling); tests fixed, metrics untouched; 6/6 pass | PASSED |
 | Code review fixes (baselines, data prep, visualization, notebooks) | matched control sampling; B2 5 draws; B3 combos only; chunked sparse reads; shared helpers; tests added | PASSED (18 tests, byte-identical data inspection JSON) |
 
@@ -252,33 +252,34 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
 
 ## 14. Git, bundle, and transfer
 
-- Local git repo only, branch `main`, no remote.
+- Private GitHub repository `https://github.com/Kebabist/CellDISECT-Research-Exploration`, branch `main`, remote `origin`. Commit and push only when the user asks.
 - Repo-local identity: `Kebabi-Dev <Kebabi-Dev@localhost>` (global was empty).
 - Commits:
   - `18358e6` Initial local snapshot of the CellDISECT exploration for transfer to the Linux GPU machine.
   - `7008dc5` Update interim reports and docs with smoke baseline numbers and code review fixes.
   - `896fc4e` Add transfer checklist for Linux GPU handoff.
-- `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), tools/, tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
-- Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (113,870 bytes), verified and test-cloned.
+  - Later commits up to `3a0bab6` (2026-12-21): CPU JAX on Linux, tracked `tools/verify_env.py`, GPU/CPU resource caps in the notebooks, guide and docs updates.
+- `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), `tools/*` (except `tools/verify_env.py`), tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
+- Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (138,855 bytes, built with `HEAD --branches --tags` at `3a0bab6`), `git bundle verify` OK.
 - `docs/transfer_checklist.md` added with bundle path, verification steps, pilot/full commands, 2-hour authorization rule, output-copy rules. Ships inside the bundle.
 
 ## 15. Pending work (Linux GPU machine)
 
-1. Clone bundle, run `scripts/setup_linux.sh`, `tools/verify_env.py`.
-2. Download data, run `src/data_inspection.py` (expect all 17 checks match), run tests (expect 18 passed).
-3. Pilot: `CELLDISECT_RUN_TAG=pilot CELLDISECT_MAX_EPOCHS=10`, notebooks 02 and 03. Check `model.pt` save/load (about 0.9 GB) and `notebook03_effect_size.csv`.
-4. Report projected full-run time; ask authorization if > 2 h.
-5. Full run: `CELLDISECT_RUN_TAG=full CELLDISECT_MAX_EPOCHS=1000`, notebooks 02 and 03.
+1. Linux: back up the executed pilot notebooks, `git checkout -- notebooks/`, `git pull origin main`; run `tools/verify_env.py` and `python -m pip check`.
+2. Short capped pilot rerun to confirm the CPU JAX default and resource caps (GPU memory 50%, 4 CPU threads).
+3. Ask the user for authorization for the full run (projected upper bound 2 h 13 min from the pilot rate; about 1 h 16 min with early stopping at epoch 568).
+4. Full run: `CELLDISECT_RUN_TAG=full CELLDISECT_MAX_EPOCHS=1000`, notebooks 02 and 03.
+5. Copy back only small outputs (CSV/JSON/PNG/executed notebooks), and confirm `notebook03_effect_size.csv` (load path).
 6. Try Kang download (`--kang`), run notebook 01 if available.
-7. Copy back only small outputs (CSV/JSON/PNG/executed notebooks).
-8. Update `reports/technical_report.md`, `reports/final_research_summary.md`, `docs/limitations.md`, `README.md` with real numbers.
+7. Update `reports/technical_report.md`, `reports/final_research_summary.md`, `docs/limitations.md`, `README.md` with the full-run numbers.
 
 ## 16. Key limitations (current stage)
 
-- No tutorial-config run yet; only 2-epoch smoke. Every quality claim about CellDISECT on Norman is UNVERIFIED until the full run on Linux.
-- `model.save()` unverified on Windows (MemoryError). Save/load pending Linux pilot.
+- No tutorial-config run yet; only a 2-epoch Windows smoke test and a 10-epoch Linux modified pilot (79.8 s, 7.98 s/epoch on a GTX 1080 Ti). Every quality claim about CellDISECT on Norman is UNVERIFIED until the full run on Linux.
+- `model.save()` failed on Windows (MemoryError) and passed on the Linux pilot (`saved: true`). Reload and the effect-size check are UNVERIFIED (`reloaded: false`).
 - Kang notebook not run (data not downloaded; UNVERIFIED).
-- JAX GPU not tested on Windows (not supported); CUDA JAX on Linux UNVERIFIED.
+- JAX runs on CPU on both machines (CellDISECT does not run JAX compute); the old CUDA JAX install command was broken and is removed. The rewritten Linux setup script is UNVERIFIED until run on Linux.
+- The Linux pilot ran on the old clone without the resource caps; a short capped rerun is UNVERIFIED.
 - Small unseen groups (n=5 single, n=5 combo); one random split (seed 42); only 20 of 222 training perturbations evaluated as seen.
 - One cell line (Norman K562); no cell-type covariate.
 - `pearson_mean` is not a perturbation-effect metric (B0 scores 0.97-0.99).
@@ -289,6 +290,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
 
 ## 17. Evidence ledger
 
-- PASSED: environment build + verification; data download sizes + SHA256; 17/17 split checks; 18/18 tests; notebook 02 smoke run end-to-end; notebook 03 smoke run (baselines B0-B3, win counts, failure table) with effect-size step skipped; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta.
-- UNVERIFIED: Linux setup, CUDA JAX on Linux, model save/load (about 0.9 GB checkpoint), pilot/full training, model-vs-baseline conclusions, Kang notebook.
-- FAILED / BLOCKED: none.
+- PASSED: environment build + verification; data download sizes + SHA256; 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run (baselines B0-B3, win counts, failure table) with effect-size step skipped; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch, GTX 1080 Ti, notebooks 02 + 03 executed); checkpoint save on Linux (`saved: true`).
+- UNVERIFIED: rewritten Linux setup script and `tools/verify_env.py` on Linux; checkpoint load and effect-size check; short capped pilot rerun; full run; model-vs-baseline conclusions; Kang notebook.
+- FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (broken, removed).
+- BLOCKED: none.

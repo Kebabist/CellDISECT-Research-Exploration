@@ -1,11 +1,34 @@
 # Linux GPU machine: pull, run and test steps
 
-Status: dated snapshot (2026-12-21), updated to match `docs/upload_and_run_guide.md`.
+Status: dated snapshot (2026-12-21), updated after the first pilot run, matched to `docs/upload_and_run_guide.md`.
 If the two files differ, use `docs/upload_and_run_guide.md`.
 
 Repo: `https://github.com/Kebabist/CellDISECT-Research-Exploration` (private, branch `main`).
+Newest code: commit `3a0bab6` (CPU JAX, tracked `tools/verify_env.py`, resource caps).
 
-## 1. Get the code from GitHub
+## 1. Update an existing clone (do this first on the Linux machine)
+
+The Linux machine has an old clone. The old notebooks contain the pilot outputs.
+Run this on Linux:
+
+```bash
+cd ~/work/CellDISECT-Research-Exploration
+mkdir -p ~/pilot_backup
+cp notebooks/02_perturbation_prediction_tutorial.ipynb notebooks/03_independent_analysis.ipynb ~/pilot_backup/
+git checkout -- notebooks/
+git pull origin main
+git log --oneline -3
+ls tools/verify_env.py
+```
+
+Expected: the top commit is `3a0bab6 Use CPU JAX on Linux, add verify script, cap GPU and CPU use` or a newer one.
+Expected: `tools/verify_env.py` exists.
+If `git pull` fails because local changes would be overwritten, run `git checkout -- notebooks/` first.
+If the clone came from the bundle, set GitHub as `origin` first:
+`git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
+If git asks for a password, type `Kebabist` and paste the token. The text does not show.
+
+## 2. First clone (only for a new machine)
 
 The repo is private. Log in as `Kebabist` with a token or an SSH key.
 
@@ -43,14 +66,14 @@ cd CellDISECT-Research-Exploration
 git log --oneline -3
 ```
 
-Expected: a list of commits. The top line is the newest commit (for example `047521a Fix outdated and wrong steps in upload and run guide`).
+Expected: a list of commits. The top line is `3a0bab6 Use CPU JAX on Linux, add verify script, cap GPU and CPU use` or a newer one.
 
 ### Offline option: clone from the bundle
 
 Use this only if the Linux machine has no GitHub access.
 The bundle must include `HEAD`. A bundle made without `HEAD` clones as an empty folder with the warning `remote HEAD refers to nonexistent ref`.
 
-Copy the bundle to the Linux machine, then run:
+Copy the bundle (138,855 bytes, commit `3a0bab6`) to the Linux machine, then run:
 
 ```bash
 mkdir -p ~/work
@@ -74,16 +97,22 @@ git -C D:/Disect/CellDISECT-Research-Exploration bundle create D:/Disect/CellDIS
 git bundle verify D:/Disect/CellDISECT-Research-Exploration.bundle
 ```
 
-## 2. Set up the environment
+## 3. Set up or check the environment
+
+`setup_linux.sh` reuses the existing `celldisect` env and reinstalls the locked packages.
+Run it again after the update to repair an old env (for example numpy 2.x from the old CUDA JAX install):
 
 ```bash
 bash scripts/setup_linux.sh
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate celldisect
 python tools/verify_env.py
+python -m pip check
+python -c "import numpy, scipy; print(numpy.__version__, scipy.__version__)"
 ```
 
-Expected: exit code 0, `"ok": true`, and `"torch_cuda_available": true`.
+Expected: `verify_env.py` exit code 0, `"ok": true`, and `"torch_cuda_available": true`.
+Expected: `No broken requirements found.` and `1.26.4 1.12.0`.
 JAX stays on CPU (`jax_devices` shows a CPU device). CellDISECT runs no JAX compute.
 Do not install `jax[cuda12_pip]`: it upgrades numpy and scipy and breaks the lock.
 
@@ -92,7 +121,7 @@ keep JAX on CPU, and use at most 4 CPU threads (`CELLDISECT_CPU_THREADS`, defaul
 Before a run, check `nvidia-smi` and `free -h` in a second terminal.
 Keep about 2 GB VRAM and 8 GB RAM free for the desktop. Use `tmux` for long runs.
 
-## 3. Download and check the data
+## 4. Download and check the data
 
 ```bash
 python src/download_data.py --data-dir data
@@ -102,7 +131,7 @@ python src/data_inspection.py --data-dir data
 Expected: all 17 checks match.
 Expected files: `data/norman/perturb_processed.h5ad` and `data/GenePT_gene_embedding_ada_text.pickle`.
 
-## 4. Run the tests
+## 5. Run the tests
 
 ```bash
 python -m pytest tests -q
@@ -110,7 +139,7 @@ python -m pytest tests -q
 
 Expected: 18 tests pass.
 
-## 5. Pilot run (10 epochs)
+## 6. Pilot run (10 epochs)
 
 ```bash
 export CELLDISECT_RUN_TAG=pilot
@@ -118,13 +147,27 @@ export CELLDISECT_MAX_EPOCHS=10
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/02_perturbation_prediction_tutorial.ipynb
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=86400 notebooks/03_independent_analysis.ipynb
 cat results/tables/runs/pilot/notebook02_train_info.json
+ls results/tables/runs/pilot/
 ```
 
-Look for `saved: true` and `seconds_per_epoch`. Multiply `seconds_per_epoch` by 1000 (an upper bound; early stopping can stop before 1000 epochs). If the result is more than 2 hours, stop and ask for authorization before the full run.
+Look for:
+- `saved`: true
+- `seconds_per_epoch`: a number
+- `gpu_memory_fraction`: 0.5 (new notebooks only; absent in the first pilot)
+- `jax_platform`: `cpu` (new notebooks only; absent in the first pilot)
+
+Multiply `seconds_per_epoch` by 1000 (an upper bound; early stopping can stop before 1000 epochs). If the result is more than 2 hours, stop and ask for authorization before the full run.
 
 If `results/tables/runs/pilot/notebook03_effect_size.csv` exists, model save and load worked.
 
-## 6. Full run (only after authorization)
+First pilot result (2026-12-21, old clone without caps, already done):
+- 10 epochs in 79.8 s (7.9769 s per epoch) on a GTX 1080 Ti (11.7 GB VRAM).
+- `saved: true`, `reloaded: false`. Notebook 03 ran; `notebook03_effect_size.csv` is not confirmed yet.
+- Full-run projection: 2 h 13 min upper bound; about 1 h 16 min if early stopping at epoch 568.
+- The full run waits for user authorization.
+- Run a short pilot again after the update to confirm the resource caps and the CPU JAX default.
+
+## 7. Full run (only after authorization)
 
 ```bash
 export CELLDISECT_RUN_TAG=full
@@ -139,7 +182,7 @@ Watch the GPU while the job runs in a second terminal:
 `nvidia-smi --query-gpu=memory.used,memory.total --format=csv -l 5`.
 If training stops with CUDA out of memory, close other GPU apps; raise the cap only if free VRAM allows.
 
-## 7. Copy outputs back and push
+## 8. Copy outputs back and push
 
 Copy only small files: CSV and JSON tables under `results/tables/runs/<tag>/`, PNG figures under `results/figures/runs/<tag>/`, and executed notebooks under `notebooks/`. Do not copy `data/`, `tools/`, or `checkpoints/`.
 

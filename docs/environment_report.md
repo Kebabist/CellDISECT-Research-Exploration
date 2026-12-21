@@ -13,7 +13,7 @@ Evidence labels: PASSED / FAILED / UNVERIFIED / BLOCKED.
 | PyTorch 2.1.2 + CUDA 12.1 wheel, CUDA visible to torch | PASSED | `torch.cuda.is_available() == True`, matmul on GPU OK, RTX 3050 Ti Laptop, 4.29 GB |
 | CellDISECT 0.1.7 installed, tutorial API present | PASSED | `predict_perturbation`, `predict_perturbations`, `perturbation_metrics`, `predict_counterfactuals` present |
 | Dependency consistency | PASSED | `pip check`: No broken requirements found |
-| JAX on GPU (Windows) | UNVERIFIED / not supported on Windows | `jax.devices() == ['TFRT_CPU_0']`; CUDA JAX is Linux-only |
+| JAX on GPU (Windows) | UNVERIFIED / not supported on Windows | `jax.devices() == ['TFRT_CPU_0']`; JAX runs on CPU on both machines (CellDISECT does not run JAX compute) |
 | JAX on GPU (Linux machine) | Not used | JAX stays on CPU: celldisect 0.1.7 imports `optax` only for a type hint and runs no JAX compute. The old `jax[cuda12_pip]` command was removed from `scripts/setup_linux.sh` because it upgraded numpy/scipy and broke the lock. |
 | Norman data + GenePT embeddings downloaded | PASSED | sizes match, SHA256 recorded in `data/CHECKSUMS.md` |
 | Prepared split matches authors' tutorial output | PASSED | all 17 checks match, including holdout lists in the exact order (`results/tables/data_inspection.json`) |
@@ -121,10 +121,10 @@ The h5ad stores `X` as sparse CSR (8.1% non-zero) but `layers['counts']` as a de
 | `ModuleNotFoundError: pkg_resources` on `import scvi` | install `setuptools<81` (80.10.2) | PASSED |
 | `_ArrayMemoryError` (1.71 GiB) while filtering the dense counts matrix | chunked h5py read of `layers['counts']` into CSR | PASSED |
 | pip resolver backtracked for several minutes (numba, virtualenv, numpyro) | none needed; slow network (~0.5-1 MB/s), finished with exit 0 | PASSED |
-| JAX has no GPU on Windows | use JAX CPU on Windows; CUDA JAX on Linux via `scripts/setup_linux.sh` | PARTIAL (Linux UNVERIFIED) |
+| JAX GPU not needed / old CUDA JAX install broke the lock | JAX stays on CPU on both machines (`jax==0.4.23` from the lock); notebooks default to `JAX_PLATFORMS=cpu`; old `jax[cuda12_pip]` command removed from `scripts/setup_linux.sh` | PASSED on Windows; fixed script UNVERIFIED on Linux |
 | First pytest run: 2 of 7 new metric tests failed | test data was wrong (narrow gene baseline range; non-linear log1p scaling); tests fixed, metrics unchanged | PASSED (all tests pass) |
 | Notebook kernel failed at startup: `ImportError: cannot import name 'TypeAliasType' from 'typing_extensions'` (IPython 8.23 with typing_extensions 4.5.0) | pin `ipython==8.12.3`, `ipykernel==6.25.0` (typing_extensions < 4.6 is a celldisect pin) | PASSED |
-| `model.save()` raised `MemoryError` on this laptop | scvi `save()` pickles `init_params_` = includes the full GenePT embedding dict (pickle 0.88 GB; `model.pt` about 0.9 GB). Added `CELLDISECT_SAVE_MODEL=0` for low-RAM smoke runs and a `try/except MemoryError` guard. Save/load to be verified on Linux | UNVERIFIED (Windows) / pending (Linux) |
+| `model.save()` raised `MemoryError` on this laptop | scvi `save()` pickles `init_params_` = includes the full GenePT embedding dict (pickle 0.88 GB; `model.pt` about 0.9 GB). Added `CELLDISECT_SAVE_MODEL=0` for low-RAM smoke runs and a `try/except MemoryError` guard. Linux pilot: `saved: true`, `reloaded: false` | FAILED on Windows; save PASSED on Linux; load UNVERIFIED |
 | Code review fixes (baselines, data prep, visualization, notebooks) | matched control sampling; B2 5 draws; B3 combos only; chunked sparse reads; shared helpers; tests added | PASSED (18 tests, byte-identical data inspection JSON) |
 | `model.history_` is a dict in scvi-tools 0.20.3, not a DataFrame | notebooks handle dict or DataFrame | PASSED |
 

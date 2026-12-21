@@ -108,7 +108,7 @@ In `celldisect 0.1.7`, `model.save()` (inherited from scvi-tools 0.20.3) seriali
 
 - A saved `model.pt` is about 0.9 GB. Checkpoints are never committed (see `.gitignore`).
 - On this Windows laptop (about 2.7-6.6 GB free RAM) `model.save()` raised `MemoryError` twice (once with 2.7 GB and once with about 6.6 GB free RAM) during `torch.save`. With `CELLDISECT_SAVE_MODEL=0` the notebook skips the save and continues; with the default `1` the save is wrapped in `try/except MemoryError` and logs `saved=false` + `save_error=MemoryError` in `notebook02_train_info.json`.
-- Save/load is therefore **UNVERIFIED on Windows** and must be checked on the Linux GPU machine (tag `pilot`). Notebook 03 skips the effect-size check when `model.pt` is absent and prints a message.
+- Save therefore **FAILED on Windows** (MemoryError) and **PASSED on the Linux pilot** (`saved: true`, 2026-12-21). Load/reload and the notebook 03 effect-size check are **UNVERIFIED**: the pilot recorded `reloaded: false` and `notebook03_effect_size.csv` was not confirmed. Notebook 03 skips the effect-size check when `model.pt` is absent and prints a message.
 
 ## 6. Tests
 
@@ -122,16 +122,24 @@ tools/envs/celldisect/python.exe -m pytest tests -q
 
 ## 7. Moving code between machines
 
-The Windows laptop holds the source of truth. To move code (never data or checkpoints):
+The Windows laptop holds the source of truth. The code lives in the private GitHub repository `https://github.com/Kebabist/CellDISECT-Research-Exploration` (branch `main`); commit and push only when the user asks.
 
 ```bash
-git init && git add -A && git commit -m "..."          # only if the user asks for commits
-git bundle create ../celldisect_exploration.bundle --all
-# on the Linux machine:
-git clone celldisect_exploration.bundle CellDISECT-Research-Exploration
+# on Windows, after the user asks for a commit and push
+git add <files> && git commit -m "..."
+git push origin main
+
+# offline alternative: rebuild the bundle with HEAD (without HEAD a clone is empty)
+git bundle create D:/Disect/CellDISECT-Research-Exploration.bundle HEAD --branches --tags
+git bundle verify D:/Disect/CellDISECT-Research-Exploration.bundle
+
+# on the Linux machine (existing clone; the bundle was 138,855 bytes at commit 3a0bab6)
+mkdir -p ~/pilot_backup && cp notebooks/02_*.ipynb notebooks/03_*.ipynb ~/pilot_backup/
+git checkout -- notebooks/
+git pull origin main
 ```
 
-No remote repository is created or pushed without explicit user approval.
+A clone from the bundle sets `origin` to the bundle file; clone from GitHub to get the remote. Never move data, checkpoints or the environment. A commit or push needs explicit user approval.
 
 ## 8. Output map
 

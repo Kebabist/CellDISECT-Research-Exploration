@@ -1,27 +1,53 @@
 # Transfer Checklist — Linux GPU Handoff
 
 This file documents how to move this project to the Linux GPU machine and back.
-The bundle that carries the repository is:
+Preferred transport: the private GitHub repository `https://github.com/Kebabist/CellDISECT-Research-Exploration` (branch `main`). Log in as `Kebabist` with a token or an SSH key.
 
-`D:\Disect\CellDISECT-Research-Exploration.bundle` (108 KB, git bundle, branch `main`)
+Offline alternative: the bundle `D:\Disect\CellDISECT-Research-Exploration.bundle` (138,855 bytes, about 136 KB; git bundle with `HEAD` and branch `main` at commit `3a0bab6`, 2026-12-21). Rebuild it with `HEAD` (`git bundle create <file> HEAD --branches --tags`); without `HEAD` a clone gives an empty folder.
 
 ## 1. Copy the bundle to the Linux machine
 
 Copy only the bundle file. Do not copy `data/`, `tools/`, `checkpoints/`, `results/` or `tmp/`.
 
-## 2. Clone and verify
+## 2. Clone, update and verify
+
+From GitHub:
+
+```bash
+mkdir -p ~/work && cd ~/work
+git clone https://github.com/Kebabist/CellDISECT-Research-Exploration.git
+cd CellDISECT-Research-Exploration
+```
+
+From the bundle (offline):
 
 ```bash
 git clone CellDISECT-Research-Exploration.bundle CellDISECT-Research-Exploration
 cd CellDISECT-Research-Exploration
-bash scripts/setup_linux.sh
+```
+
+An existing clone can be outdated. Back up the executed notebooks, reset them, and pull:
+
+```bash
+mkdir -p ~/pilot_backup && cp notebooks/02_*.ipynb notebooks/03_*.ipynb ~/pilot_backup/
+git checkout -- notebooks/
+git pull origin main
+```
+
+Then set up or check the environment:
+
+```bash
+bash scripts/setup_linux.sh     # reuses an existing env; no CUDA JAX; runs verify_env
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate celldisect
 python tools/verify_env.py
+python -m pip check
 python src/download_data.py --data-dir data
 python src/data_inspection.py
 python -m pytest tests -q
 ```
 
-Expected: verify script exit 0, data inspection all 17 checks match, 18 tests pass.
+Expected: `tools/verify_env.py` exits 0 with `"ok": true` and `torch_cuda_available: true`; `pip check` reports no broken requirements; data inspection all 17 checks match; 18 tests pass. JAX stays on CPU: CellDISECT does not run JAX compute, and the old `jax[cuda12_pip]` install command is no longer used (it upgrades numpy and scipy and breaks the lock).
 
 ## 3. Pilot run (10 epochs)
 
@@ -31,8 +57,10 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_perturbation_pr
 jupyter nbconvert --to notebook --execute --inplace notebooks/03_independent_analysis.ipynb
 ```
 
-Check `results/tables/runs/pilot/notebook02_train_info.json` for `saved: true` and `seconds_per_epoch`.
-Report the projected full-run time. Ask the user for authorization if it exceeds 2 hours.
+Check `results/tables/runs/pilot/notebook02_train_info.json` for `saved: true`, `seconds_per_epoch`, `gpu_memory_fraction` and `jax_platform`.
+The notebooks limit resource use on the shared desktop: PyTorch takes at most 50% of GPU memory (`CELLDISECT_GPU_MEMORY_FRACTION`), JAX stays on CPU, and PyTorch uses at most 4 CPU threads (`CELLDISECT_CPU_THREADS`). Check `nvidia-smi` and `free -h` before a run.
+
+First Linux pilot (2026-12-21, old clone without caps): 10 epochs in 79.8 s (7.98 s/epoch) on a GTX 1080 Ti, `saved: true`. Projected full run: 2 h 13 min upper bound (about 1 h 16 min with early stopping at epoch 568). Ask the user for authorization before the full run. A short capped pilot rerun is still needed to confirm the caps.
 
 ## 4. Full run (only after authorization)
 

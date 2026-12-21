@@ -58,9 +58,9 @@ Metrics: same as CellDISECT tutorial (`pearson_mean`, `pearson_delta`, `mse`, `t
 
 ## 7. Transfer to the Linux machine
 
-1. `git init` + commits on Windows (local only; no remote).
-2. `git bundle create ../celldisect_exploration.bundle --all` (or a zip of tracked files).
-3. Copy the bundle to the Linux machine, `git clone celldisect_exploration.bundle`.
+1. Commit on Windows; push to the private GitHub repository only when the user asks (`origin`, branch `main`).
+2. Offline alternative: build the bundle with `HEAD` (`git bundle create D:/Disect/CellDISECT-Research-Exploration.bundle HEAD --branches --tags`). Without `HEAD` a clone gives an empty folder.
+3. Copy the bundle to the Linux machine, `git clone /path/to/CellDISECT-Research-Exploration.bundle CellDISECT-Research-Exploration` (sets `origin` to the bundle file).
 4. On Linux: install Miniconda (if missing), `conda env create -f environment.yml`, `pip install -r requirements-lock.txt`.
 5. Download data on Linux with the data script (not committed).
 6. Run smoke test -> pilot -> (authorized) full run. Copy only small outputs (metrics CSV/JSON, figures, logs) back through git.
@@ -72,7 +72,7 @@ Each claim in reports gets one label: PASSED (seen in a run we did), FAILED, UNV
 ## 9. Risks
 
 - 4 GB VRAM and low free RAM on this laptop: no full training here.
-- JAX on Windows runs on CPU only; CUDA JAX is Linux-only. This affects CellDISECT optimization steps.
+- JAX runs on CPU on both machines (CellDISECT does not run JAX compute); the notebooks default to `JAX_PLATFORMS=cpu`.
 - Python package conflicts between `celldisect 0.1.7` (old scvi-tools) and `0.2.0b1` (new scvi-tools): test imports before choosing.
 - Kang notebook data and pretrained model are on Google Drive; access may fail (UNVERIFIED).
 - Kernel and Colab-specific calls in tutorials need small edits (documented in the notebooks).

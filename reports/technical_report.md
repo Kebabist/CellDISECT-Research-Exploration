@@ -1,6 +1,6 @@
 # Technical Report — CellDISECT Research Exploration (interim)
 
-Status: draft, 2026-12-19. Covers Phase 0-3 and the Windows smoke test. The tutorial-config training run and the final independent analysis happen on the Linux GPU machine; this report will be updated when those results exist.
+Status: draft, 2026-12-21. Covers Phase 0-3, the Windows smoke test, and the Linux pilot run (modified pilot, 10 epochs). The full tutorial-config training run and the final independent analysis await user authorization on the Linux GPU machine; this report will be updated when those results exist.
 
 Labels: PASSED (seen in our own run), FAILED, UNVERIFIED, BLOCKED. Author-reported numbers are not our evidence.
 
@@ -20,8 +20,9 @@ Target: independent, reproducible exploration of CellDISECT (Megas et al., bioRx
 | 3 Data | PASSED: Norman + GenePT downloaded on D:, checksums recorded; prepared split matches all 17 tutorial checks (same holdout lists in the same order) | `data/CHECKSUMS.md`, `results/tables/data_inspection.json` |
 | 4 Smoke test (notebook 02, 2 epochs) | PASSED: executed end-to-end on GPU; 30 perturbations scored, tables and 6 figures written | `results/tables/runs/smoke/`, `results/figures/runs/smoke/` |
 | 5 Smoke test (notebook 03) | PASSED for the code path: baselines B0-B3, win counts, failure table, summary JSON. Effect-size check skipped (no checkpoint; save failed on RAM, see below). | `results/tables/runs/smoke/notebook03_*` |
-| Tests | PASSED: 18 tests (7 data integrity, 11 metrics/baselines/figure helpers); `pytest tests -q` | `tests/` |
-| Linux training | UNVERIFIED: pilot and full run pending on the Linux GPU machine | - |
+| Tests | PASSED: 18 tests (7 data integrity, 11 metrics/baselines/figure helpers); `pytest tests -q` on Windows and on Linux (18 passed in 17.49 s) | `tests/` |
+| 6 Linux pilot (notebook 02 + 03, modified pilot) | PASSED: 10 epochs on GTX 1080 Ti, 79.8 s total, 7.98 s per epoch; checkpoint saved (`saved: true`); notebook 03 executed. Ran on the old clone before the CPU JAX and resource-cap fixes. | Linux terminal log, `results/tables/runs/pilot/notebook02_train_info.json` |
+| Linux full run | UNVERIFIED: pending user authorization (projected upper bound 2 h 13 min) | - |
 | Kang notebook 01 | UNVERIFIED: Kang file not downloaded | - |
 
 ## 3. Environment and reproducibility (summary)
@@ -30,7 +31,7 @@ Target: independent, reproducible exploration of CellDISECT (Megas et al., bioRx
 - Pins that matter: Python 3.10.22, torch 2.1.2+cu121, **celldisect 0.1.7** (main branch; this is the version with the perturbation tutorial API), scvi-tools 0.20.3, anndata 0.10.8, scanpy 1.11.5, numpy 1.26.4, jax 0.4.23 (CPU on Windows), setuptools 80.10.2 (< 81), ipython 8.12.3, ipykernel 6.25.0 (typing_extensions 4.5.0).
 - `pip check`: No broken requirements found.
 - Lock files: `requirements-lock.txt` (253 lines), `environment.yml`, `scripts/setup_linux.sh`, `scripts/setup_windows.sh`.
-- Windows vs Linux: Windows for code, tests and smoke; Linux GPU for pilot/full training. CUDA JAX is installed by `scripts/setup_linux.sh` (UNVERIFIED until run on Linux).
+- Windows vs Linux: Windows for code, tests and smoke; Linux GPU for pilot/full training. JAX runs on CPU on both machines: CellDISECT does not run JAX compute, and the notebooks now default to `JAX_PLATFORMS=cpu` (`CELLDISECT_JAX_PLATFORM` overrides it). `scripts/setup_linux.sh` no longer installs CUDA JAX: the old `jax[cuda12_pip]` command upgrades numpy and scipy and installs cuDNN 9 with a cuDNN 8 build. The rewritten script is UNVERIFIED on Linux until it is run there.
 
 ## 4. Data integrity
 
@@ -73,6 +74,14 @@ Baseline smoke results (plumbing only, 2 epochs, not evidence of quality). Group
 
 Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 23/30 and on MSE 0/30; vs B1 2/30 (`pearson_delta`), 5/30 (`top20_de_cosine`), 2/30 (MSE); vs B2 3/30, 11/30, 6/30; vs B3 (17 combos) 0/17 on all three metrics. These numbers come from an untrained 2-epoch model and only show that the pipeline runs.
 
+## 5b. Linux pilot run (modified pilot — NOT the full tutorial-config run)
+
+- Notebook 02, `CELLDISECT_RUN_TAG=pilot`, `CELLDISECT_MAX_EPOCHS=10`, GPU: NVIDIA GeForce GTX 1080 Ti (11.7 GB VRAM), torch 2.1.2+cu121, device `cuda`. Source: Linux terminal log and `results/tables/runs/pilot/notebook02_train_info.json` (the file is on the Linux machine).
+- Training: 10 epochs in 79.8 s (79.7687 s elapsed, 7.9769 s per epoch). Checkpoint saved (`saved: true`), so the `model.save()` path that failed on this laptop works on the Linux machine. `reloaded: false`; the load path and the notebook 03 effect-size check are UNVERIFIED (the log does not show whether `notebook03_effect_size.csv` exists).
+- Notebook 03 executed and wrote its output notebook. Its pilot tables and figures were not copied back yet.
+- The pilot ran on the old Linux clone (before commit `3a0bab6`), so the resource caps and the CPU JAX default were not active in this run. The pilot results are timing and pipeline evidence only; they are not model-quality results.
+- Full-run projection from the measured rate: 7.9769 s/epoch x 1000 epochs = 7,977 s = 2 h 13 min upper bound (no early stopping). With the authors' early stopping at epoch 568: about 1 h 16 min. The upper bound exceeds the 2 h budget rule, so the full run needs explicit user authorization.
+
 ## 6. Problems found and how they were handled
 
 | Problem | Handling | Status |
@@ -82,7 +91,9 @@ Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 2
 | Dense counts layer (1.71 GB) out-of-memory on filter; `read_h5ad(backed='r')` also loads it | chunked h5py read into sparse CSR; split values and `data_inspection.json` unchanged | PASSED |
 | IPython 8.23 vs typing_extensions 4.5.0 (`TypeAliasType`) | pin ipython 8.12.3, ipykernel 6.25.0 | PASSED |
 | `model.history_` is a dict, not DataFrame | notebooks handle both | PASSED |
-| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. the full GenePT dict: pickle size 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. Save/load must be verified on Linux. | UNVERIFIED (Windows) |
+| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. the full GenePT dict: pickle size 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. On the Linux pilot `saved: true` (about 0.9 GB checkpoint). | FAILED on Windows; save PASSED on Linux; load UNVERIFIED |
+| Old `pip install -U "jax[cuda12_pip]==0.4.23"` broke the lock | pip reads the extra as `cuda12-pip`; `-U` upgrades numpy to 2.2.6 and scipy to 1.15.3 and installs cuDNN 9.5 for jaxlib 0.4.23 (cuDNN 8). Removed from `scripts/setup_linux.sh`; notebooks default to CPU JAX (no JAX compute in CellDISECT). | PASSED (pip `--dry-run` on Linux cp310); fixed script UNVERIFIED on Linux |
+| Shared-desktop resource risk | Notebooks cap PyTorch GPU memory to 50% (`CELLDISECT_GPU_MEMORY_FRACTION`), CPU threads to 4 (`CELLDISECT_CPU_THREADS`), disable XLA preallocation, keep JAX on CPU. Windows smoke PASSED with the caps; not yet run on Linux. | PASSED on Windows; UNVERIFIED on Linux |
 | Two novel metric tests failed | test data was wrong; tests fixed, metrics untouched; 6/6 pass | PASSED |
 
 ## 6.1 Code review fixes (post-smoke)
@@ -99,17 +110,21 @@ A review pass after the smoke run changed the baseline code and regenerated the 
 
 Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `src/data_inspection.py` exit 0 with JSON byte-identical to the earlier run (all 17 checks match); notebooks 02 and 03 smoke re-executed successfully (exit 0, outputs refreshed).
 
-## 7. Compute estimate for the Linux machine (extrapolation, UNVERIFIED)
+## 7. Full-run compute estimate from the Linux pilot (measured rate; full-run time UNVERIFIED)
 
-- Authors' Colab run: early stopping at epoch 568, 1 h 25 min 46 s (about 9 s/epoch).
-- Our smoke: 15.7 s/epoch on an RTX 3050 Ti laptop (4 GB) with JAX on CPU.
-- If the Linux GPU gives 9-16 s/epoch and early stopping near epoch 568, the full run is about 1.4-2.5 h. Because this can exceed the 2 h budget rule, the pilot (10 epochs) on Linux must measure seconds/epoch first; if the projected full run exceeds 2 h, ask the user for authorization before the full run.
+- Linux pilot (measured, PASSED): 7.9769 s/epoch on an NVIDIA GeForce GTX 1080 Ti (11.7 GB VRAM).
+- Upper bound: 1000 epochs x 7.9769 s = 7,977 s = 2 h 13 min (no early stopping).
+- With early stopping at the authors' epoch 568: about 7,977 s x 568/1000 = 4,531 s = 1 h 16 min (author-reported stopping epoch).
+- Authors' Colab run (author-reported): early stopping at epoch 568, 1 h 25 min 46 s (about 9 s/epoch).
+- Windows smoke for comparison: 15.7 s/epoch on an RTX 3050 Ti laptop (4 GB), JAX on CPU.
+- Because the upper bound (2 h 13 min) exceeds the 2 h budget rule, the full run needs explicit user authorization.
 
 ## 8. Pending work
 
-1. Copy the repo to the Linux GPU machine; run `scripts/setup_linux.sh` and `tools/verify_env.py` (CUDA + JAX devices).
-2. Download data on Linux (`src/download_data.py`) and check `src/data_inspection.py`.
-3. Run the pilot (`CELLDISECT_RUN_TAG=pilot CELLDISECT_MAX_EPOCHS=10`): notebook 02 (checks model save/load with default save enabled), then notebook 03 (effect-size check). Record seconds/epoch; report estimate; request authorization if > 2 h.
+1. Linux: back up the executed pilot notebooks, `git checkout -- notebooks/`, `git pull origin main` (commit `3a0bab6`), run `tools/verify_env.py` and `python -m pip check`. Check whether the old CUDA JAX install left numpy/scipy off the lock.
+2. Run a short capped pilot rerun on Linux to confirm the resource caps and the CPU JAX default (not done yet).
+3. Get user authorization for the full run (upper bound 2 h 13 min from the pilot rate).
 4. Run the full notebook 02 (`full`, max 1000 epochs, early stopping) and notebook 03.
-5. Try the Kang file (`--kang`); run notebook 01 if available; otherwise mark UNVERIFIED/BLOCKED.
-6. Update tables/figures/reports; final 12-section summary in `reports/final_research_summary.md`.
+5. Copy back the small pilot/full outputs (CSV, JSON, figures) and confirm `notebook03_effect_size.csv` (load path).
+6. Try the Kang file (`--kang`); run notebook 01 if available; otherwise mark UNVERIFIED/BLOCKED.
+7. Update tables/figures/reports; final 12-section summary in `reports/final_research_summary.md`.
