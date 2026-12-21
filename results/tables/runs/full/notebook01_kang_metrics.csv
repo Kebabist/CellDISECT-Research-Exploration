@@ -1,0 +1,5 @@
+method,gene_set,n_genes,pearson,delta_pearson
+CellDISECT,all_genes,5000,0.928617493859415,0.8268013982402082
+CellDISECT,top20_de_by_true_delta,20,0.7903862875953506,0.8933745154765536
+B0_control_no_change,all_genes,5000,0.7538865784329284,
+B0_control_no_change,top20_de_by_true_delta,20,-0.21063714627058755,
