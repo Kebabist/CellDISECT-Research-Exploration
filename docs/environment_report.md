@@ -14,7 +14,7 @@ Evidence labels: PASSED / FAILED / UNVERIFIED / BLOCKED.
 | CellDISECT 0.1.7 installed, tutorial API present | PASSED | `predict_perturbation`, `predict_perturbations`, `perturbation_metrics`, `predict_counterfactuals` present |
 | Dependency consistency | PASSED | `pip check`: No broken requirements found |
 | JAX on GPU (Windows) | UNVERIFIED / not supported on Windows | `jax.devices() == ['TFRT_CPU_0']`; CUDA JAX is Linux-only |
-| JAX on GPU (Linux machine) | UNVERIFIED | `scripts/setup_linux.sh` installs `jax[cuda12_pip]==0.4.23`; not yet tested on the Linux machine |
+| JAX on GPU (Linux machine) | Not used | JAX stays on CPU: celldisect 0.1.7 imports `optax` only for a type hint and runs no JAX compute. The old `jax[cuda12_pip]` command was removed from `scripts/setup_linux.sh` because it upgraded numpy/scipy and broke the lock. |
 | Norman data + GenePT embeddings downloaded | PASSED | sizes match, SHA256 recorded in `data/CHECKSUMS.md` |
 | Prepared split matches authors' tutorial output | PASSED | all 17 checks match, including holdout lists in the exact order (`results/tables/data_inspection.json`) |
 | Kang data (notebook 01) | UNVERIFIED | Google Drive file not downloaded yet |
@@ -75,17 +75,18 @@ tools/envs/celldisect/python.exe -m pip check
 Results: `pip check` -> "No broken requirements found."; verify script exit 0; metric self-test (perfect prediction) gives pearson_mean 1.0, pearson_delta 1.0, mse 0.0; a tiny `setup_anndata` smoke with a perturbation column runs.
 
 GPU: NVIDIA GeForce RTX 3050 Ti Laptop GPU, 4.29 GB VRAM, compute capability 8.6, CUDA matmul test passed.
-JAX: devices = `['TFRT_CPU_0']` on Windows. CellDISECT uses JAX/optax in some optimization steps; on Windows these run on CPU.
+JAX: devices = `['TFRT_CPU_0']` on Windows. In celldisect 0.1.7, `jax`/`optax` appear only as an optimizer type hint in `trainingplan.py`; the training and prediction code runs on PyTorch.
 
 ## 4. Linux GPU machine setup (target for training)
 
 Script: `scripts/setup_linux.sh`.
 
 - Requires `conda` (Miniconda3) and an NVIDIA driver with CUDA 12 support.
-- Creates conda env `celldisect` (Python 3.10, conda-forge, `setuptools<81`).
+- Creates conda env `celldisect` (Python 3.10, conda-forge, `setuptools<81`), or reuses it if it exists.
 - Installs `torch==2.1.2 torchvision==0.16.2` from the cu121 index, then `requirements-lock.txt`.
-- Installs CUDA JAX: `jax[cuda12_pip]==0.4.23`. If this fails, CellDISECT still runs with JAX on CPU.
-- Runs `tools/verify_env.py` and prints next steps.
+- Keeps JAX on CPU (`jax==0.4.23` from the lock). CUDA JAX is not installed. The old command `pip install -U "jax[cuda12_pip]==0.4.23"` was removed: pip reads the extra as `cuda12-pip` (jax 0.4.23 defines `cuda12_pip`), and `-U` upgrades numpy to 2.x and scipy to 1.15 and installs cuDNN 9 with a jaxlib built for cuDNN 8.9.
+- Runs `tools/verify_env.py` (now tracked in git) and prints next steps.
+- Resource limits in the notebooks: PyTorch takes at most 50% of GPU memory (`CELLDISECT_GPU_MEMORY_FRACTION`, default `0.5`), JAX stays on CPU, PyTorch uses at most 4 CPU threads (`CELLDISECT_CPU_THREADS`, default `4`).
 - Status: UNVERIFIED (not yet run on the Linux machine).
 
 ## 5. Data (downloaded on Windows, D: only)

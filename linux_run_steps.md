@@ -1,6 +1,6 @@
 # Linux GPU machine: pull, run and test steps
 
-Status: dated snapshot (2026-12-20), updated to match `docs/upload_and_run_guide.md` (commit `047521a`).
+Status: dated snapshot (2026-12-21), updated to match `docs/upload_and_run_guide.md`.
 If the two files differ, use `docs/upload_and_run_guide.md`.
 
 Repo: `https://github.com/Kebabist/CellDISECT-Research-Exploration` (private, branch `main`).
@@ -83,7 +83,14 @@ conda activate celldisect
 python tools/verify_env.py
 ```
 
-Expected: exit code 0, and torch CUDA is available in the printed JSON.
+Expected: exit code 0, `"ok": true`, and `"torch_cuda_available": true`.
+JAX stays on CPU (`jax_devices` shows a CPU device). CellDISECT runs no JAX compute.
+Do not install `jax[cuda12_pip]`: it upgrades numpy and scipy and breaks the lock.
+
+The notebooks cap PyTorch GPU memory at 50% of total VRAM (`CELLDISECT_GPU_MEMORY_FRACTION`, default `0.5`),
+keep JAX on CPU, and use at most 4 CPU threads (`CELLDISECT_CPU_THREADS`, default `4`).
+Before a run, check `nvidia-smi` and `free -h` in a second terminal.
+Keep about 2 GB VRAM and 8 GB RAM free for the desktop. Use `tmux` for long runs.
 
 ## 3. Download and check the data
 
@@ -127,6 +134,10 @@ jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeou
 ```
 
 If `checkpoints/full/notebook02_norman/model.pt` already exists, notebook 02 loads it instead of training. Delete `checkpoints/full/notebook02_norman` before the full run if it holds an old or incomplete model.
+
+Watch the GPU while the job runs in a second terminal:
+`nvidia-smi --query-gpu=memory.used,memory.total --format=csv -l 5`.
+If training stops with CUDA out of memory, close other GPU apps; raise the cap only if free VRAM allows.
 
 ## 7. Copy outputs back and push
 

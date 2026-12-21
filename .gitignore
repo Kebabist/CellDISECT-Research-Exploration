@@ -1,7 +1,8 @@
 # data, models, caches — never commit
 data/*
 !data/CHECKSUMS.md
-tools/
+tools/*
+!tools/verify_env.py
 tmp/
 checkpoints/
 *.pt

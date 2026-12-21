@@ -52,6 +52,12 @@ import sys
 import time
 from pathlib import Path
 
+# Resource safety for shared desktops: keep JAX on CPU (CellDISECT runs no JAX compute)
+# and never let JAX or PyTorch reserve most of the GPU memory.
+os.environ.setdefault("JAX_PLATFORMS", os.environ.get("CELLDISECT_JAX_PLATFORM", "cpu"))
+os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+os.environ.setdefault("XLA_PYTHON_CLIENT_MEM_FRACTION", "0.15")
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -76,6 +82,14 @@ MAX_EPOCHS = int(os.environ.get("CELLDISECT_MAX_EPOCHS", DEFAULT_EPOCHS))
 # set CELLDISECT_SAVE_MODEL=0 to skip saving on low-RAM machines.
 SAVE_MODEL = os.environ.get("CELLDISECT_SAVE_MODEL", "1") == "1"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+GPU_MEMORY_FRACTION = float(os.environ.get("CELLDISECT_GPU_MEMORY_FRACTION", "0.5"))
+CPU_THREADS = int(os.environ.get("CELLDISECT_CPU_THREADS", "4"))
+torch.set_num_threads(max(1, min(CPU_THREADS, os.cpu_count() or 1)))
+if DEVICE == "cuda":
+    torch.cuda.set_per_process_memory_fraction(GPU_MEMORY_FRACTION, 0)
+    _free_b, _total_b = torch.cuda.mem_get_info(0)
+    print(f"gpu memory cap: {GPU_MEMORY_FRACTION:.0%} of {_total_b / 1e9:.1f} GB (free now: {_free_b / 1e9:.1f} GB)")
+print("cpu threads:", torch.get_num_threads(), "| jax platform:", os.environ.get("JAX_PLATFORMS"))
 
 DATA_DIR = ROOT / "data"
 TABLE_DIR = ROOT / "results" / "tables" / "runs" / RUN_TAG
@@ -434,7 +448,9 @@ print(model)
     cells.append(md("## 3. Train (or reload a saved model from the same run tag)"))
     cells.append(code('''
 train_info = {"run_tag": RUN_TAG, "max_epochs": MAX_EPOCHS, "device": DEVICE,
-              "torch": torch.__version__, "cuda_available": bool(torch.cuda.is_available())}
+              "torch": torch.__version__, "cuda_available": bool(torch.cuda.is_available()),
+              "gpu_memory_fraction": GPU_MEMORY_FRACTION if DEVICE == "cuda" else None,
+              "jax_platform": os.environ.get("JAX_PLATFORMS")}
 if DEVICE == "cuda":
     props = torch.cuda.get_device_properties(0)
     train_info["gpu_name"] = props.name

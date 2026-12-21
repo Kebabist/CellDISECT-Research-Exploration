@@ -31,12 +31,13 @@ notebooks/   01_basic_counterfactual_tutorial.ipynb   (Kang PBMC, adapted offici
 src/         data_prep.py, data_inspection.py, download_data.py, evaluation.py, visualization.py
 configs/     experiment.yaml
 scripts/     install_miniconda.ps1, setup_windows.sh, setup_linux.sh, build_notebooks.py
+tools/       verify_env.py (environment and resource check; the rest of tools/ is not committed)
 tests/       test_data_integrity.py, test_metrics.py
 results/     tables/, figures/  (results/tables/runs/<tag>/ holds per-run outputs)
 reports/     technical_report.md, final_research_summary.md
 ```
 
-Data (`data/`), models (`checkpoints/`) and the local environment (`tools/`) are **not committed** (see `.gitignore`).
+Data (`data/`), models (`checkpoints/`) and the local environment (`tools/`, except `tools/verify_env.py`) are **not committed** (see `.gitignore`).
 
 ## Environment (this Windows machine)
 
@@ -70,11 +71,15 @@ Offline alternative: clone `CellDISECT-Research-Exploration.bundle`. The bundle 
 2. Set up the environment and check it:
 
 ```bash
-bash scripts/setup_linux.sh          # conda env, torch cu121, requirements-lock.txt, CUDA JAX, verify
+bash scripts/setup_linux.sh          # conda env, torch cu121, locked packages, CPU JAX, verify
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate celldisect
 python tools/verify_env.py
 ```
+
+Expected: exit code 0 and `"ok": true`. JAX stays on CPU: CellDISECT does not run JAX compute. The old `jax[cuda12_pip]` install command is not used because it upgrades numpy and scipy and breaks the lock.
+
+The notebooks limit their own resource use on a shared desktop: PyTorch takes at most 50% of GPU memory (`CELLDISECT_GPU_MEMORY_FRACTION`, default `0.5`), JAX stays on CPU, and PyTorch uses at most 4 CPU threads (`CELLDISECT_CPU_THREADS`, default `4`). Check `nvidia-smi` and `free -h` before a run, and run the pilot before the full run.
 
 3. Download and check the data. Expected: all 17 checks match. Files: `data/norman/perturb_processed.h5ad` and `data/GenePT_gene_embedding_ada_text.pickle`.
 

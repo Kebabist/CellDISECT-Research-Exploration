@@ -113,10 +113,10 @@ bash scripts/setup_linux.sh
 ```
 
 This script does these things:
-- Creates a conda env named `celldisect` with Python 3.10.
+- Creates a conda env named `celldisect` with Python 3.10 (or reuses it if it exists).
 - Installs torch 2.1.2 with CUDA 12.1.
-- Installs the locked Python packages (includes Jupyter, nbconvert, pytest, gdown).
-- Installs CUDA JAX (optional; falls back to CPU if it fails).
+- Installs the locked Python packages (includes Jupyter, nbconvert, pytest, gdown, and jax 0.4.23 on CPU).
+- Keeps JAX on CPU. CellDISECT does not run JAX compute, so CUDA JAX is not needed.
 - Runs `tools/verify_env.py`.
 
 Activate the env for the next steps:
@@ -132,7 +132,40 @@ Check the environment:
 python tools/verify_env.py
 ```
 
-Expected: exit code 0. Read the printed JSON. Confirm torch CUDA is available.
+Expected: exit code 0, `"ok": true`, and `"torch_cuda_available": true`.
+Read the printed JSON. `jax_devices` shows the CPU (for example `TFRT_CPU_0`). This is expected.
+
+Note on JAX: the old command `pip install -U "jax[cuda12_pip]==0.4.23"` is wrong for this lock.
+pip reads the extra as `cuda12-pip` (jax 0.4.23 defines `cuda12_pip`), so the extra can be skipped.
+`-U` then upgrades numpy to 2.x and scipy to 1.15, and installs cuDNN 9 with a jaxlib built for cuDNN 8.9.
+That breaks the pinned environment (numpy 1.26.4, scipy 1.12.0, anndata 0.10.8).
+Do not run it. `scripts/setup_linux.sh` does not install CUDA JAX.
+
+## 3b. Protect the Linux desktop (shared GPU)
+
+The GPU can also drive the desktop. A process that takes all GPU memory can freeze the desktop,
+and a remote desktop connection can drop. The notebooks now limit their own resource use:
+
+- PyTorch GPU memory is capped at 50% of total VRAM (`CELLDISECT_GPU_MEMORY_FRACTION`, default `0.5`).
+- JAX runs on CPU (`JAX_PLATFORMS=cpu`) and does not preallocate GPU memory.
+- PyTorch uses at most 4 CPU threads (`CELLDISECT_CPU_THREADS`, default `4`).
+- `tools/verify_env.py` runs only tiny checks (a few MB of VRAM).
+
+Before a run, open a second terminal or SSH session and check the free memory:
+
+```bash
+nvidia-smi
+free -h
+```
+
+Rules:
+- Run the pilot first. Do not start the full run until the pilot finishes and the user authorizes it.
+- Keep about 2 GB VRAM and 8 GB RAM free for the desktop.
+- Run long jobs in `tmux` or with `nohup`, so a disconnect does not stop them.
+- To watch GPU use during a run: `nvidia-smi --query-gpu=memory.used,memory.total --format=csv -l 5`.
+- If training stops with CUDA out of memory, check `nvidia-smi` for other GPU apps and close them.
+  Raise the cap only if the desktop has enough free VRAM (for example `export CELLDISECT_GPU_MEMORY_FRACTION=0.7`).
+- These limits lower the risk. They do not give a guarantee. Test with the pilot first.
 
 ## 4. Download and verify the data on Linux
 
@@ -322,7 +355,10 @@ They are not our evidence.
 - `git pull` on Linux fails after a bundle clone: `origin` points to the bundle file.
   Run `git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
 - `model.save()` MemoryError on Windows: use `CELLDISECT_SAVE_MODEL=0`. Test save on Linux.
-- JAX CUDA install fails: CellDISECT still runs; JAX uses CPU.
+- JAX install warning or CUDA JAX error: not needed. The lock keeps `jax==0.4.23` on CPU; CellDISECT runs no JAX compute. Do not install `jax[cuda12_pip]`.
+- `can't open file .../tools/verify_env.py`: the clone is old (this file was not tracked before). Run `git pull origin main`.
+- `verify_env.py` prints `"ok": false`: read the `problems` list in the output.
+- CUDA out of memory during training: check `nvidia-smi` for other GPU apps. The default cap is 0.5 of total VRAM. Raise it only if the desktop has enough free VRAM.
 - scipy or torch version mismatch: use `requirements-lock.txt`.
 - Notebook cell timeout: raise `--ExecutePreprocessor.timeout`.
 - Missing GenePT file: re-run `src/download_data.py`.

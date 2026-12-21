@@ -25,7 +25,7 @@ tools/envs/celldisect/python.exe tools/verify_env.py
 ### Linux GPU machine
 
 ```bash
-bash scripts/setup_linux.sh      # conda env celldisect, torch cu121, requirements-lock.txt, CUDA JAX, verify
+bash scripts/setup_linux.sh      # conda env celldisect, torch cu121, requirements-lock.txt, CPU JAX, verify
 ```
 
 Alternatively `conda env create -f environment.yml` (installs `torch==2.1.2+cu121` from the cu121 index and `-r requirements-lock.txt`).
