@@ -121,7 +121,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
 
 ## 8. Pending work
 
-1. Linux: back up the executed pilot notebooks, `git checkout -- notebooks/`, `git pull origin main` (commit `3a0bab6`), run `tools/verify_env.py` and `python -m pip check`. Check whether the old CUDA JAX install left numpy/scipy off the lock.
+1. Linux: back up the executed pilot notebooks, `git checkout -- notebooks/`, `git pull origin main` (newest commit on `main`), run `tools/verify_env.py` and `python -m pip check`. Check whether the old CUDA JAX install left numpy/scipy off the lock.
 2. Run a short capped pilot rerun on Linux to confirm the resource caps and the CPU JAX default (not done yet).
 3. Get user authorization for the full run (upper bound 2 h 13 min from the pilot rate).
 4. Run the full notebook 02 (`full`, max 1000 epochs, early stopping) and notebook 03.

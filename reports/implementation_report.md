@@ -258,7 +258,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
   - `18358e6` Initial local snapshot of the CellDISECT exploration for transfer to the Linux GPU machine.
   - `7008dc5` Update interim reports and docs with smoke baseline numbers and code review fixes.
   - `896fc4e` Add transfer checklist for Linux GPU handoff.
-  - Later commits up to `aeff26e` (2026-12-21): CPU JAX on Linux, tracked `tools/verify_env.py`, GPU/CPU resource caps in the notebooks, pilot results in the reports, tmux full-run commands in the guides, docs updates.
+  - Later commits up to `fa4f175` (2026-12-21): CPU JAX on Linux, tracked `tools/verify_env.py`, GPU/CPU resource caps in the notebooks, pilot results in the reports, tmux full-run commands in the guides, the Kang plan and Kang check steps, docs updates.
 - `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), `tools/*` (except `tools/verify_env.py`), tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
 - Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (built with `HEAD --branches --tags` at the newest commit on `main`), `git bundle verify` OK.
 - `docs/transfer_checklist.md` added with bundle path, verification steps, pilot/full commands, 2-hour authorization rule, output-copy rules. Ships inside the bundle.

@@ -115,7 +115,7 @@ Every claim in the reports carries one label: **PASSED** (seen in our own run), 
 - Phase 0-3 done: audit, environment, background/model/protocol docs, data downloaded and verified (all 17 tutorial split checks match).
 - Windows smoke test passed: notebook 02 (2 epochs, 15.7 s/epoch on the laptop GPU) and notebook 03 (baselines B0-B3) run end-to-end on the real data. Metrics from the smoke run are plumbing checks only.
 - Linux pilot passed (modified pilot, 10 epochs): notebook 02 trained in 79.8 s (7.98 s/epoch) on a GeForce GTX 1080 Ti (11.7 GB VRAM), 18 tests passed, the checkpoint saved (`saved: true`), and notebook 03 executed. The pilot ran on the old clone before the CPU JAX and resource-cap fixes. It is timing and pipeline evidence only, not a full run.
-- Pending on the Linux GPU machine: pull commit `3a0bab6`, run `tools/verify_env.py`, short capped pilot rerun, authorized full run (projected upper bound 2 h 13 min), final notebook 03 results, Kang notebook 01 (data not yet available).
+- Pending on the Linux GPU machine: pull the newest commit on `main`, run `tools/verify_env.py`, short capped pilot rerun, authorized full run (projected upper bound 2 h 13 min), final notebook 03 results, Kang notebook 01 (data not yet available).
 - On this laptop `model.save()` fails with MemoryError (scvi `save()` pickles the full GenePT dict; 0.88 GB pickle, checkpoint about 0.9 GB). Use `CELLDISECT_SAVE_MODEL=0` for smoke runs. Save passed on the Linux pilot; reload and the effect-size check are still UNVERIFIED.
 
 See `reports/final_research_summary.md` (interim) and `docs/phase0_audit.md` for details and next steps.
