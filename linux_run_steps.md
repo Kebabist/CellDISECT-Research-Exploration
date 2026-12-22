@@ -141,8 +141,7 @@ and after `--kang`: `data/kang_normalized_hvg.h5ad`.
 Expected from `data_inspection.py`: all 17 checks match.
 The download script writes sizes and SHA256 into `data/CHECKSUMS.md`.
 Note: on gdown 7.0.0 `--kang` failed with `download() got an unexpected keyword argument 'fuzzy'`.
-The Kang file was obtained by a separate download and checked (544,912,376 bytes, SHA256 `f04d4d31...`).
-The script now retries `gdown.download` without `fuzzy` on `TypeError` (fix UNVERIFIED on Linux).
+The Kang file was obtained by a manual download and checked (544,912,376 bytes, SHA256 `f04d4d31...`).
 
 ## 6. Tests
 

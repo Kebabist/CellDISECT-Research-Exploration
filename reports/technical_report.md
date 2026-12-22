@@ -54,7 +54,7 @@ Split reproduction (`src/data_prep.py`, tutorial steps, seed 42) matches the aut
 - Holdout single: FOXO4, FOXL2, ARRDC3, C19orf26, PTPN12. Holdout combo: MAP2K6+IKZF3, FEV+ISL2, FOXA3+FOXL2, LHX1+ELMSAN1, FOXA1+FOXL2.
 - GenePT: 93,801 genes (incl. ctrl zero vector), dimension 1,536.
 
-Documented adaptations: chunked h5py read of the dense counts layer into sparse CSR (same values; the dense copy needed about 5 GB RAM and failed on this laptop). The Kang download with `gdown` (`--kang`) failed on gdown 7.0.0 (`download() got an unexpected keyword argument 'fuzzy'`); the file was obtained by a separate download on the Linux machine and checked by size and SHA256 (recorded as a deviation in `docs/reproducibility.md`). The script now falls back to `gdown.download` without the `fuzzy` argument; that fix is UNVERIFIED on Linux.
+Documented adaptations: chunked h5py read of the dense counts layer into sparse CSR (same values; the dense copy needed about 5 GB RAM and failed on this laptop). The Kang download with `gdown` (`--kang`) failed on gdown 7.0.0 (`download() got an unexpected keyword argument 'fuzzy'`); the file was obtained by a manual download on the Linux machine and checked by size and SHA256 (recorded as a deviation in `docs/reproducibility.md`).
 
 ## 5. Smoke run (smoke test only — NOT evidence of model quality)
 
@@ -86,7 +86,7 @@ Documented adaptations: chunked h5py read of the dense counts layer into sparse 
 | Old `pip install -U "jax[cuda12_pip]==0.4.23"` broke the lock | pip reads the extra as `cuda12-pip`; `-U` upgrades numpy to 2.2.6 and scipy to 1.15.3 and installs cuDNN 9.5 for jaxlib 0.4.23 (cuDNN 8). Removed from `scripts/setup_linux.sh`; notebooks default to CPU JAX (no JAX compute in CellDISECT). | PASSED (pip `--dry-run` on Linux cp310; `jax_platform: "cpu"` in the full run) |
 | Shared-desktop resource risk | Notebooks cap PyTorch GPU memory to 50% (`CELLDISECT_GPU_MEMORY_FRACTION`), CPU threads to 4 (`CELLDISECT_CPU_THREADS`), disable XLA preallocation, keep JAX on CPU. Windows smoke PASSED with the caps; Linux full run PASSED with the caps active (`gpu_memory_fraction: 0.5`, `jax_platform: "cpu"`). | PASSED on Windows and Linux |
 | Two novel metric tests failed | test data was wrong; tests fixed, metrics untouched; 6/6 pass | PASSED |
-| `gdown --kang` failed on gdown 7.0.0: `download() got an unexpected keyword argument 'fuzzy'` | Kang file obtained by a separate download on Linux and verified by size and SHA256; `src/download_data.py` now retries `gdown.download` without `fuzzy` on `TypeError` | Kang data PASSED; script fix UNVERIFIED on Linux |
+| `gdown --kang` failed on gdown 7.0.0: `download() got an unexpected keyword argument 'fuzzy'` | Kang file obtained by a manual download on Linux and verified by size and SHA256 | Kang data PASSED (manual download) |
 
 ## 6.1 Code review fixes (post-smoke)
 
@@ -245,12 +245,11 @@ Source: `results/tables/runs/full/notebook01_kang_metrics.csv`, `notebook01_trai
 No pending work for the main question. Optional follow-ups, not done:
 
 1. Short capped pilot run with the new resource caps on Linux is no longer needed: the full run recorded the caps and ran without a problem.
-2. Verify the `gdown --kang` fallback fix on Linux (the file was obtained another way).
-3. Optional extra checks: more random splits, more seen perturbations, B1/B3 baselines for Kang, and a second cell line (outside the current time budget).
+2. Optional extra checks: more random splits, more seen perturbations, B1/B3 baselines for Kang, and a second cell line (outside the current time budget).
 
 ## 12. Evidence ledger
 
 - PASSED: environment build + verification on Windows; data downloads + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; smoke run (notebook 02 + 03); baseline code review fixes; metric cross-check vs official; B0 NaN `pearson_delta`; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, `saved: true`, caps active); notebook 03 full run (checkpoint load + effect-size table + 4 figures); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, `saved: true`, metrics + figure).
 - FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (removed); `gdown --kang` on gdown 7.0.0 (`fuzzy` argument).
-- UNVERIFIED: `gdown --kang` fallback fix on Linux; rerun of the rewritten `scripts/setup_linux.sh` from a clean environment (the full run used the already-working env).
+- UNVERIFIED: rerun of the rewritten `scripts/setup_linux.sh` from a clean environment (the full run used the already-working env).
 - BLOCKED: none.

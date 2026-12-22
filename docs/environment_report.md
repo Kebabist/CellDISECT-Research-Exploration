@@ -18,7 +18,7 @@ Evidence labels: PASSED / FAILED / UNVERIFIED / BLOCKED.
 | Norman data + GenePT embeddings downloaded | PASSED | sizes match, SHA256 recorded in `data/CHECKSUMS.md` |
 | Prepared split matches authors' tutorial output | PASSED | all 17 checks match, including holdout lists in the exact order (`results/tables/data_inspection.json`) |
 | Kang data (notebook 01) | PASSED (downloaded 2026-12-21 on Linux) | `data/kang_normalized_hvg.h5ad`, 544,912,376 bytes, SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437` in `data/CHECKSUMS.md`; header and shape checked by notebook 01 |
-| Kang download with `gdown --kang` | FAILED on gdown 7.0.0 | `download() got an unexpected keyword argument 'fuzzy'`; file obtained by a separate download; `src/download_data.py` now retries without `fuzzy` (fix UNVERIFIED on Linux) |
+| Kang download with `gdown --kang` | FAILED on gdown 7.0.0 | `download() got an unexpected keyword argument 'fuzzy'`; file obtained by a manual download |
 | Notebook smoke test (2 epochs) | see `reports/final_research_summary.md` | results in `results/tables/runs/smoke/` |
 | Linux GPU runs (pilot, then full tag `full`) | PASSED | pilot: 10 epochs, 79.8 s, 7.98 s/epoch; full: notebook 02 570 epochs, 4,579.95 s, 8.03 s/epoch, notebook 01 390 epochs, 865.11 s, 2.22 s/epoch, notebook 03 executed; results in `results/tables/runs/full/` |
 
@@ -127,7 +127,7 @@ The h5ad stores `X` as sparse CSR (8.1% non-zero) but `layers['counts']` as a de
 | First pytest run: 2 of 7 new metric tests failed | test data was wrong (narrow gene baseline range; non-linear log1p scaling); tests fixed, metrics unchanged | PASSED (all tests pass) |
 | Notebook kernel failed at startup: `ImportError: cannot import name 'TypeAliasType' from 'typing_extensions'` (IPython 8.23 with typing_extensions 4.5.0) | pin `ipython==8.12.3`, `ipykernel==6.25.0` (typing_extensions < 4.6 is a celldisect pin) | PASSED |
 | `model.save()` raised `MemoryError` on this laptop | scvi `save()` pickles `init_params_` = includes the full GenePT embedding dict (pickle 0.88 GB; `model.pt` about 0.9 GB). Added `CELLDISECT_SAVE_MODEL=0` for low-RAM smoke runs and a `try/except MemoryError` guard. Linux pilot and full runs: `saved: true`; notebook 03 loaded `checkpoints/full/notebook02_norman/model.pt` | FAILED on Windows; save and load PASSED on Linux |
-| `gdown --kang` failed on gdown 7.0.0 (`fuzzy` keyword) | Kang file obtained by a separate download on Linux and checked by size and SHA256; `src/download_data.py` retries without `fuzzy` on `TypeError` | Kang data PASSED; script fix UNVERIFIED on Linux |
+| `gdown --kang` failed on gdown 7.0.0 (`fuzzy` keyword) | Kang file obtained by a manual download on Linux and checked by size and SHA256 | Kang data PASSED (manual download) |
 | Code review fixes (baselines, data prep, visualization, notebooks) | matched control sampling; B2 5 draws; B3 combos only; chunked sparse reads; shared helpers; tests added | PASSED (18 tests, byte-identical data inspection JSON) |
 | `model.history_` is a dict in scvi-tools 0.20.3, not a DataFrame | notebooks handle dict or DataFrame | PASSED |
 
@@ -143,5 +143,5 @@ The h5ad stores `X` as sparse CSR (8.1% non-zero) but `layers['counts']` as a de
 - PASSED: local Miniconda, Python 3.10 env, torch CUDA availability, GPU matmul, `celldisect 0.1.7` API checks, `pip check`, metric self-test, tests (18/18: 7 data integrity + 11 metrics/baselines/figure helpers), download sizes, SHA256, split reproduction, code review fixes (control sampling match, B2 5 draws, B3 combos only, chunked sparse reads, visualization helpers).
 - PASSED (2026-12-21/22): Linux pilot and full runs (notebooks 02, 03, 01), 18 tests on Linux, JAX on CPU with the caps active (`jax_platform: "cpu"`, `gpu_memory_fraction: 0.5`), checkpoint save and load on Linux, Kang data downloaded and checked.
 - FAILED: `gdown --kang` on gdown 7.0.0 (`fuzzy` keyword); Kang file obtained by a separate download.
-- UNVERIFIED: JAX GPU is not used (not needed); clean-environment run of the rewritten Linux setup script; `gdown --kang` fallback fix on Linux.
+- UNVERIFIED: JAX GPU is not used (not needed); clean-environment run of the rewritten Linux setup script.
 - BLOCKED: none.

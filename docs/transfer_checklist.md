@@ -90,7 +90,7 @@ python src/download_data.py --data-dir data --kang
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_basic_counterfactual_tutorial.ipynb
 ```
 
-On gdown 7.0.0 the `--kang` download failed (`download() got an unexpected keyword argument 'fuzzy'`). The Kang file was obtained by a separate download and checked by size and SHA256 (544,912,376 bytes; `f04d4d31...`). Notebook 01 ran on tag `full`: early stop at epoch 390, 865.11 s, 2.22 s/epoch, `saved: true`. The script now retries without `fuzzy`; that fix is UNVERIFIED on Linux.
+On gdown 7.0.0 the `--kang` download failed (`download() got an unexpected keyword argument 'fuzzy'`). The Kang file was obtained by a separate download and checked by size and SHA256 (544,912,376 bytes; `f04d4d31...`). Notebook 01 ran on tag `full`: early stop at epoch 390, 865.11 s, 2.22 s/epoch, `saved: true`.
 
 ## 6. Output-copy rules (Linux to Windows)
 

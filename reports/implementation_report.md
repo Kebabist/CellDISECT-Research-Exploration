@@ -76,7 +76,7 @@ Command: `tools/envs/celldisect/python.exe src/download_data.py --data-dir data`
 
 - Full hashes in `data/CHECKSUMS.md`.
 - Resume support, retries, size checks in `download()`.
-- Kang data (`--kang`): the gdown path failed on gdown 7.0.0 (`download() got an unexpected keyword argument 'fuzzy'`). The file was obtained by a separate download on Linux and checked: `kang_normalized_hvg.h5ad`, 544,912,376 bytes, SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437` (PASSED; recorded in `data/CHECKSUMS.md`). `src/download_data.py` now retries `gdown.download` without `fuzzy` on `TypeError` (fix UNVERIFIED on Linux).
+- Kang data (`--kang`): the gdown path failed on gdown 7.0.0 (`download() got an unexpected keyword argument 'fuzzy'`). The file was obtained by a separate download on Linux and checked: `kang_normalized_hvg.h5ad`, 544,912,376 bytes, SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437` (PASSED; recorded in `data/CHECKSUMS.md`).
 
 ### 4.2 Split reproduction
 
@@ -283,7 +283,7 @@ Combo failure note (tables only; details in `reports/final_research_summary.md` 
 | IPython 8.23 vs typing_extensions 4.5.0 (`TypeAliasType`) | pin ipython 8.12.3, ipykernel 6.25.0 | PASSED |
 | `model.history_` is a dict, not DataFrame | notebooks handle both | PASSED |
 | `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. full GenePT dict: pickle 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. On Linux: pilot and full saves PASSED (`saved: true`), and notebook 03 loaded `checkpoints/full/notebook02_norman/model.pt` for the effect-size check (PASSED) | FAILED on Windows; save and load PASSED on Linux |
-| `gdown --kang` failed on gdown 7.0.0 (`fuzzy` argument) | Kang file obtained by a separate download on Linux; checked by size and SHA256 (544,912,376 bytes; `f04d4d31...`); script retries without `fuzzy` on `TypeError` | Kang data PASSED; script fix UNVERIFIED on Linux |
+| `gdown --kang` failed on gdown 7.0.0 (`fuzzy` argument) | Kang file obtained by a manual download on Linux; checked by size and SHA256 (544,912,376 bytes; `f04d4d31...`) | Kang data PASSED (manual download) |
 | Two novel metric tests failed | test data was wrong (narrow gene baseline range; non-linear log1p scaling); tests fixed, metrics untouched; 6/6 pass | PASSED |
 | Code review fixes (baselines, data prep, visualization, notebooks) | matched control sampling; B2 5 draws; B3 combos only; chunked sparse reads; shared helpers; tests added | PASSED (18 tests, byte-identical data inspection JSON) |
 
@@ -310,7 +310,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
   - `7008dc5` Update interim reports and docs with smoke baseline numbers and code review fixes.
   - `896fc4e` Add transfer checklist for Linux GPU handoff.
   - Later commits up to `f7008bb` (2026-12-21): CPU JAX on Linux, tracked `tools/verify_env.py`, GPU/CPU resource caps in the notebooks, pilot results in the reports, tmux full-run commands in the guides, the Kang plan and Kang check steps, docs updates; `f7008bb` adds the full-run results (tables, figures, executed notebooks, data/CHECKSUMS.md Kang line) from the Linux machine.
-- This update (2026-12-22, Windows): full-run numbers in the reports and docs, `gdown --kang` fallback fix in `src/download_data.py`, bundle rebuilt at the newest commit on `main`.
+- This update (2026-12-22, Windows): full-run numbers in the reports and docs, bundle rebuilt at the newest commit on `main`.
 - `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), `tools/*` (except `tools/verify_env.py`), tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
 - Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (built with `HEAD --branches --tags` at the newest commit on `main`), `git bundle verify` OK (rebuilt after commit `f7008bb` and after the report/docs update of 2026-12-22).
 - `docs/transfer_checklist.md` added with bundle path, verification steps, pilot/full commands, 2-hour authorization rule, output-copy rules. Ships inside the bundle.
@@ -341,6 +341,6 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
 ## 17. Evidence ledger
 
 - PASSED: environment build + verification; data download sizes + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch, GTX 1080 Ti); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, `saved: true`, caps active); notebook 03 full run (checkpoint load, effect-size table, 4 figures); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, 2.22 s/epoch, `saved: true`, metrics, figure).
-- UNVERIFIED: clean-environment run of the rewritten `scripts/setup_linux.sh`; `gdown --kang` fallback fix on Linux.
+- UNVERIFIED: clean-environment run of the rewritten `scripts/setup_linux.sh`.
 - FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (broken, removed); `gdown --kang` on gdown 7.0.0 (`fuzzy` argument).
 - BLOCKED: none.
