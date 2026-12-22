@@ -336,11 +336,11 @@ Source: `results/tables/runs/full/notebook01_kang_metrics.csv`, `notebook01_trai
 
 ## 11. Pending work
 
-After the anchor-fix rerun (commit `492e0c5`, notebook 03 re-run on tag `full`) and the combo direction diagnosis (commit `c78c6e8`), no inference experiment remains. `scripts/stats_uncertainty.py` was re-run on Windows on the new tables (PASSED) and the numbers in the reports are updated. No training is needed; the full training runs stay valid. Optional follow-ups, not done:
+After the anchor-fix rerun (commit `492e0c5`, notebook 03 re-run on tag `full`) and the combo direction diagnosis (commit `c78c6e8`), no inference experiment remains. `scripts/stats_uncertainty.py` was re-run on Windows on the new tables (PASSED) and the numbers in the reports are updated. No training is needed; the full training runs stay valid. Optional follow-ups (item 3 is DONE; items 1-2 are not done):
 
 1. Short capped pilot run with the new resource caps on Linux is no longer needed: the full run recorded the caps and ran without a problem.
 2. Optional extra checks: more random splits, more seen perturbations, B1/B3 baselines for Kang, and a second cell line (outside the current time budget).
-3. Gene-level follow-up on the false-positive and wrong-sign genes from the combo direction diagnosis (for example, whether they are housekeeping or highly expressed genes the model over-predicts in every combo).
+3. **DONE** (commit `81ec770`): gene-level follow-up on the false-positive and wrong-sign genes from the combo direction diagnosis (`scripts/gene_followup.py`, table `results/tables/runs/full/combo_diagnosis_gene_followup.csv`; analysis only, no training). Result: false positives are mostly low-expression, sparse and noisy genes, while the wrong-sign error is concentrated in highly expressed, low-noise genes, mostly the histone gene HIST1H4C (`ENSG00000197061`). Details in section 9.5b.
 
 ## 12. Evidence ledger
 
