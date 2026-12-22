@@ -273,6 +273,8 @@ Key finding: CellDISECT beats the no-change baseline (top-20 DE direction 93%) a
 
 Combo failure note (tables only; details in `reports/final_research_summary.md` section 8b and `reports/technical_report.md` section 9.5): both seen and unseen combos fail (0/17 wins on `pearson_delta` and `mse`, 1/17 on `top20_de_cosine`). Effect-size overstatement does not explain the loss: the model understates combos (ratio 0.932 seen, 0.786 unseen) and its size error is similar to B3. The loss is in direction. The model shrinks the largest combos most (true norm vs ratio Spearman -0.801), which can add to the MSE gap.
 
+Uncertainty note (tables only; `scripts/stats_uncertainty.py` writes `results/tables/runs/full/notebook03_stats_*.csv`, including all-baseline gaps in `notebook03_stats_model_vs_baseline_gaps.csv`; methods note: `docs/statistical_methods.md`; details in `reports/final_research_summary.md` section 8c and `reports/technical_report.md` section 9.6): 95% bootstrap CIs and paired tests on the existing tables, no new training. Model vs B3 mean `pearson_delta` gap -0.474 (95% CI -0.561 to -0.391, Wilcoxon p=1.5e-05) across 17 combos; win rate vs B3 0/17 (Wilson 95% CI 0-18.4%). Win rate vs B1 `pearson_delta` 6/30 (bootstrap 95% CI 6.7-33.3%). Combo correlations: `pearson_delta` gap vs size gap rho -0.09 (CI -0.66 to 0.40, permutation p=0.74); true delta norm vs model ratio rho -0.80 (CI -0.94 to -0.44, p=0.0006).
+
 ## 12. Problems found and how they were handled
 
 | Problem | Handling | Status |
