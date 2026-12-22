@@ -1,0 +1,259 @@
+{
+  "raw": {
+    "shape": [
+      91205,
+      5045
+    ],
+    "obs_columns": [
+      "condition",
+      "cell_type",
+      "dose_val",
+      "control",
+      "condition_name"
+    ],
+    "layers": [
+      "counts"
+    ],
+    "var_columns": [
+      "gene_name"
+    ],
+    "X_dtype": "float32",
+    "condition_n_unique": 284,
+    "condition_top5": {
+      "ctrl": 7353,
+      "CEBPE+RUNX1T1": 1030,
+      "KLF1+ctrl": 997,
+      "TBX3+TBX2": 969,
+      "SLC4A1+ctrl": 853
+    },
+    "condition_ctrl_cells": 7353
+  },
+  "prepared": {
+    "loaded_cells": 91205,
+    "loaded_genes": 5045,
+    "loaded_perts_raw": 284,
+    "perts_after_norm": 237,
+    "single_after_norm": 105,
+    "combo_after_norm": 131,
+    "removed_for_missing_embeddings": 4,
+    "removed_perts": [
+      "RHOXF2BB",
+      "KIAA1804",
+      "RHOXF2BB+ZBTB25",
+      "RHOXF2BB+SET"
+    ],
+    "cells_after_filter": 90231,
+    "single_after_filter": 103,
+    "combo_after_filter": 129,
+    "perts_after_filter_incl_ctrl": 233,
+    "train_cells": 86623,
+    "train_perts_incl_ctrl": 223,
+    "train_single": 98,
+    "train_combo": 124,
+    "holdout_single": [
+      "FOXO4",
+      "FOXL2",
+      "ARRDC3",
+      "C19orf26",
+      "PTPN12"
+    ],
+    "holdout_combo": [
+      "MAP2K6+IKZF3",
+      "FEV+ISL2",
+      "FOXA3+FOXL2",
+      "LHX1+ELMSAN1",
+      "FOXA1+FOXL2"
+    ],
+    "seen_eval_perts": [
+      "STIL",
+      "PLK4+STIL",
+      "BCORL1",
+      "CEBPE+SPI1",
+      "CEBPB+OSR2",
+      "TGFBR2+IGDCC3",
+      "FOXF1",
+      "TBX3",
+      "MAP2K3",
+      "TBX2",
+      "SAMD1+ZBTB1",
+      "DUSP9+KLF1",
+      "CBL+UBASH3B",
+      "FOSB+CEBPB",
+      "DUSP9+ETS2",
+      "MAP2K6+SPI1",
+      "PRTG",
+      "PTPN12+UBASH3A",
+      "KLF1",
+      "SGK1+TBX2"
+    ],
+    "eval_perts": [
+      "FOXO4",
+      "FOXL2",
+      "ARRDC3",
+      "C19orf26",
+      "PTPN12",
+      "MAP2K6+IKZF3",
+      "FEV+ISL2",
+      "FOXA3+FOXL2",
+      "LHX1+ELMSAN1",
+      "FOXA1+FOXL2",
+      "STIL",
+      "PLK4+STIL",
+      "BCORL1",
+      "CEBPE+SPI1",
+      "CEBPB+OSR2",
+      "TGFBR2+IGDCC3",
+      "FOXF1",
+      "TBX3",
+      "MAP2K3",
+      "TBX2",
+      "SAMD1+ZBTB1",
+      "DUSP9+KLF1",
+      "CBL+UBASH3B",
+      "FOSB+CEBPB",
+      "DUSP9+ETS2",
+      "MAP2K6+SPI1",
+      "PRTG",
+      "PTPN12+UBASH3A",
+      "KLF1",
+      "SGK1+TBX2"
+    ],
+    "embedding_dim": 1536,
+    "n_embedding_genes": 93800
+  },
+  "comparison": [
+    {
+      "check": "loaded_cells",
+      "ours": 91205,
+      "authors_tutorial": 91205,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "loaded_genes",
+      "ours": 5045,
+      "authors_tutorial": 5045,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "loaded_perts_raw",
+      "ours": 284,
+      "authors_tutorial": 284,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "perts_after_norm",
+      "ours": 237,
+      "authors_tutorial": 237,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "single_after_norm",
+      "ours": 105,
+      "authors_tutorial": 105,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "combo_after_norm",
+      "ours": 131,
+      "authors_tutorial": 131,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "removed_for_missing_embeddings",
+      "ours": 4,
+      "authors_tutorial": 4,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "cells_after_filter",
+      "ours": 90231,
+      "authors_tutorial": 90231,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "single_after_filter",
+      "ours": 103,
+      "authors_tutorial": 103,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "combo_after_filter",
+      "ours": 129,
+      "authors_tutorial": 129,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "perts_after_filter_incl_ctrl",
+      "ours": 233,
+      "authors_tutorial": 233,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "train_cells",
+      "ours": 86623,
+      "authors_tutorial": 86623,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "train_perts_incl_ctrl",
+      "ours": 223,
+      "authors_tutorial": 223,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "train_single",
+      "ours": 98,
+      "authors_tutorial": 98,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "train_combo",
+      "ours": 124,
+      "authors_tutorial": 124,
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "holdout_single",
+      "ours": "FOXO4,FOXL2,ARRDC3,C19orf26,PTPN12",
+      "authors_tutorial": "FOXO4,FOXL2,ARRDC3,C19orf26,PTPN12",
+      "match": true,
+      "exact_order_match": true
+    },
+    {
+      "check": "holdout_combo",
+      "ours": "MAP2K6+IKZF3,FEV+ISL2,FOXA3+FOXL2,LHX1+ELMSAN1,FOXA1+FOXL2",
+      "authors_tutorial": "MAP2K6+IKZF3,FEV+ISL2,FOXA3+FOXL2,LHX1+ELMSAN1,FOXA1+FOXL2",
+      "match": true,
+      "exact_order_match": true
+    }
+  ],
+  "counts_sample": {
+    "sample_min": 0.0,
+    "sample_max": 3345.0,
+    "integers": true
+  },
+  "embeddings": {
+    "n_genes": 93801,
+    "dim": 1536,
+    "ctrl_norm": 0.0,
+    "FOXO4_norm": 0.9999998807907104,
+    "all_finite_sample": true
+  },
+  "all_expected_match": true,
+  "all_exact_order_match": true
+}
