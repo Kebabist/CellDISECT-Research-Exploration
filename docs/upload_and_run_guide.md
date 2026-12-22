@@ -409,7 +409,7 @@ Quick reachability check. Look for HTTP 200. An HTML page with `Quota exceeded` 
 curl -sIL "https://drive.google.com/uc?export=download&id=1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp" | head -n 20
 ```
 
-Download with the project script (uses `gdown` from the lock) and validate the file:
+Try the project script (uses `gdown` from the lock; on gdown 7.0.0 this failed, so download the file by hand from the same Google Drive id), then validate the file:
 
 ```bash
 python src/download_data.py --data-dir data --kang
@@ -425,7 +425,6 @@ Expected: `present: data/kang_normalized_hvg.h5ad`; shape about 13,576 cells x 5
 Result on 2026-12-21: `gdown --kang` failed with `download() got an unexpected keyword argument 'fuzzy'` (gdown 7.0.0).
 The Kang file was obtained by a separate download and checked: `kang_normalized_hvg.h5ad`, 544,912,376 bytes,
 SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437`. It is recorded in `data/CHECKSUMS.md`.
-The script now retries `gdown.download` without `fuzzy` on `TypeError` (fix UNVERIFIED on Linux).
 If the curl check returns an error page, the script prints `Kang file NOT available`, or the file fails the h5ad checks: record notebook 01 as BLOCKED with the exact message, command and date in `docs/environment_report.md` and the evidence ledgers. Do not swap in a different Kang file from another source without recording it as a deviation in `docs/reproducibility.md` section 5.
 
 ### 9.3 Run notebook 01

@@ -130,6 +130,6 @@ Every claim in the reports carries one label: **PASSED** (seen in our own run), 
 - `pearson_mean` is high for every method (0.97-0.99), including B0; it cannot separate a model from a no-change baseline. B0 `pearson_delta` is NaN (zero delta).
 - Kang (notebook 01): CellDISECT all-gene pearson 0.9286, delta pearson 0.8268; top-20 DE pearson 0.7904, delta pearson 0.8934; B0 control 0.7539 and -0.2106.
 - On this laptop `model.save()` fails with MemoryError (scvi `save()` pickles the full GenePT dict; 0.88 GB pickle, checkpoint about 0.9 GB). Use `CELLDISECT_SAVE_MODEL=0` for smoke runs. Save and load passed on Linux.
-- `gdown --kang` failed on gdown 7.0.0 (`fuzzy` argument); the Kang file was obtained by a separate download and checked by size and SHA256. The script now retries without `fuzzy`; that fix is UNVERIFIED on Linux.
+- `gdown --kang` failed on gdown 7.0.0 (`fuzzy` argument); the Kang file was obtained by a manual download and checked by size and SHA256.
 
 See `reports/final_research_summary.md` (final), `reports/technical_report.md` and `docs/limitations.md` for all numbers, tables and limits.
