@@ -32,6 +32,10 @@ How does CellDISECT predict cell responses to perturbations it has seen, to new 
 
 *Figure 1: Mean change correlation, top-20 gene direction and error per group; the additive baseline B3 (purple) beats CellDISECT (blue) in both combo groups.*
 
+![Combo direction similarity: CellDISECT vs additive baseline](fig_combo_direction.png)
+
+*Figure 2: How close each method's combo prediction is to the true combo change (cosine, 1 = same direction); the additive baseline B3 is far ahead of CellDISECT in seen and unseen combos.*
+
 ## What I found about the software
 
 - `model.save()` fails with MemoryError on a laptop with 15.6 GB RAM because it saves the full GenePT dictionary (0.88 GB pickle file). It works on the Linux machine.
