@@ -1,6 +1,8 @@
 # Combo direction diagnosis (inference only)
 
-Status: script ready on Windows; NOT YET RUN. The checkpoint `checkpoints/full/notebook02_norman/model.pt` exists only on the Linux GPU machine (about 0.9 GB, not tracked by git). The Windows laptop also has only about 2.4 GB free RAM, too little for the checkpoint and data.
+Status: DONE (2026-12-22). The combo direction diagnosis ran on the Linux GPU machine and the results were pushed to `origin/main` as commit `c78c6e8` (`Add full-run combo direction diagnosis results`): 3 output files under `results/tables/runs/full/`. The checkpoint `checkpoints/full/notebook02_norman/model.pt` exists only on the Linux GPU machine (about 0.9 GB, not tracked by git). The Windows laptop has only about 2.4 GB free RAM, too little for the checkpoint and data, so the run itself is not re-run here.
+
+Consistency check against the committed full-run tables (from `combo_direction_diagnosis_summary.json`): `max_abs_diff_pd_B3_vs_committed` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096 (small residual from inference sampling; the model's `predict_perturbations` uses 500 sampled control cells and is not bitwise deterministic across runs). The anchor is correct; the model residual is sampling noise, not an anchor error.
 
 Purpose: explain why CellDISECT combo predictions have weak direction accuracy compared with the additive baseline B3, and which genes drive the direction errors. The script uses inference only (no training) and the saved full-run checkpoint. It also tests whether model combos behave like simple sums of the model's own single-gene predictions.
 

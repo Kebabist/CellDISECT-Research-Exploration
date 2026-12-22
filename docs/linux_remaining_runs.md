@@ -2,6 +2,8 @@
 
 Status: 2026-12-22. These are the runs that are still needed on the Linux GPU machine after the control-anchor fix (`7cf2cb0`) and the stats/report commits (`cd36acf`, `1a0b4e9`).
 
+Update: steps 1-5 are done. The user re-ran notebook 03 on the Linux machine and pushed commit `492e0c5` (new tables, figures, notebook). `scripts/stats_uncertainty.py` was re-run on Windows on the new tables, and the reports are updated. Step 4, `scripts/diagnose_combo_direction.py`, ran on Linux and the results were pushed as commit `c78c6e8` (3 output files under `results/tables/runs/full/`). The reports are being updated with the combo diagnosis numbers in this pass.
+
 The full training runs (notebook 02, notebook 01) are done and stay valid. The anchor fix changes only how baselines are computed in `src/evaluation.py`. It does not change the trained model. So only inference and analysis steps remain.
 
 ## A. Needed runs (do these in order)
@@ -9,9 +11,9 @@ The full training runs (notebook 02, notebook 01) are done and stay valid. The a
 | # | Step | Needs training? | Time | Why |
 |---|---|---|---|---|
 | 1 | Pull `main`, back up notebooks, run tests | no | seconds | Get the anchor fix and the new scripts. |
-| 2 | Re-run notebook 03 with tag `full` | no (loads saved checkpoint) | a few minutes | The anchor fix changes B1/B2/B3 and effect-size numbers. The committed tables still use the old anchor. |
-| 3 | Run `scripts/stats_uncertainty.py` | no | seconds | Rebuild the stats tables from the new notebook 03 tables. |
-| 4 | Run `scripts/diagnose_combo_direction.py` | no (loads saved checkpoint) | a few minutes | Combo failure diagnosis: direction error, top wrong genes, model vs sum of own singles. |
+| 2 | Re-run notebook 03 with tag `full` | no (loads saved checkpoint) | a few minutes | DONE (commit `492e0c5`). |
+| 3 | Run `scripts/stats_uncertainty.py` | no | seconds | DONE (re-run on Windows on the new tables). |
+| 4 | Run `scripts/diagnose_combo_direction.py` | no (loads saved checkpoint) | a few minutes | DONE (commit `c78c6e8`). Combo failure diagnosis: direction error, top wrong genes, model vs sum of own singles. |
 | 5 | Pack the outputs and send them back | no | seconds | Tables, notebook, figure and the paste block go back to Windows. |
 
 ### Copy-paste block
@@ -76,6 +78,7 @@ Consistency check in the paste block:
 
 - `max_abs_diff_pd_model_vs_committed` must be close to 0. If it is not, stop and report the value.
 - `max_abs_diff_pd_B3_vs_committed` must be close to 0 after the notebook 03 rerun. Before the rerun, a gap of up to about 0.02 is expected.
+- Windows check on the committed tables (old commit `7402a15` vs new `492e0c5`): model rows are identical; the largest `pearson_delta` change is 0.0205 for B3, 0.0393 for B1 and 0.0643 for B2. The anchor fix only moves baseline predictions.
 
 ## B. Runs that are NOT needed
 
@@ -90,8 +93,8 @@ Consistency check in the paste block:
 
 ## D. After the Linux outputs come back (on Windows)
 
-1. Copy the unpacked files into the same paths in `D:/Disect/CellDISECT-Research-Exploration`.
-2. Run `tools/envs/celldisect/python.exe scripts/stats_uncertainty.py` if the stats tables were not sent back.
-3. Update the numbers in the reports from the new tables: `reports/final_research_summary.md` (sections 8, 8b, 8c), `reports/technical_report.md` (sections 9.1-9.7), `reports/implementation_report.md` (sections 8.3, 11b), `README.md` and `docs/limitations.md`. Keep Kang unchanged.
-4. Add the combo diagnosis results to the reports.
-5. Commit and push. Rebuild and verify the bundle.
+1. Copy the unpacked files into the same paths in `D:/Disect/CellDISECT-Research-Exploration`. DONE (commit `c78c6e8`).
+2. Run `tools/envs/celldisect/python.exe scripts/stats_uncertainty.py` if the stats tables were not sent back. DONE.
+3. Update the numbers in the reports from the new tables: `reports/final_research_summary.md` (sections 8, 8b, 8c), `reports/technical_report.md` (sections 9.1-9.7), `reports/implementation_report.md` (sections 11b, 16), `README.md` and `docs/limitations.md`. Keep Kang unchanged. DONE for the anchor-fix rerun.
+4. Add the combo diagnosis results to the reports. DONE in this pass (new subsections: final summary 8d, technical 9.5b, implementation 11c).
+5. Commit and push. Rebuild and verify the bundle. OPEN (waiting for user approval).
