@@ -1,17 +1,20 @@
 # Final Research Summary — CellDISECT Independent Exploration
 
-Status: **draft (interim)** — 2026-12-21. The Windows implementation, data checks and smoke test are done, and the modified pilot (10 epochs) has run on the Linux GPU machine. The tutorial-config (full) training run and final numbers await user authorization. Placeholders marked UNVERIFIED are not results.
+Status: **final** — 2026-12-22. All planned runs are done on the Linux GPU machine (tag `full`): notebook 02 (Norman perturbation, early stop at epoch 570), notebook 03 (independent baselines and analysis) and notebook 01 (Kang counterfactual, early stop at epoch 390). All numbers below come from our own runs.
 
-Evidence labels: PASSED (seen in our own run) / FAILED / UNVERIFIED (not run or not checked) / BLOCKED. Author-reported numbers are not our evidence. Paper is a preprint (not peer reviewed).
+Evidence labels: PASSED (seen in our own run) / FAILED / UNVERIFIED (not run or not checked) / BLOCKED. Author-reported numbers are not our evidence. Paper is a preprint (not peer reviewed). This is an independent tutorial-config re-run and baseline audit, **not** a reproduction of the paper.
 
 ## 1. Executive summary
 
-- The project setup is complete and reproducible: a project-local Python 3.10 environment with `celldisect 0.1.7`, PyTorch 2.1.2 + CUDA 12.1, and scvi-tools 0.20.3 works on Windows; CUDA is available to PyTorch on the RTX 3050 Ti; JAX runs on CPU on Windows (PASSED).
-- The Norman perturbation data and GenePT embeddings were downloaded with recorded checksums; the prepared train/unseen split reproduces all 17 authors' tutorial checks, including the held-out perturbation lists in exact order (PASSED).
-- Notebook 02 (perturbation tutorial, adapted for local runs) and notebook 03 (independent baselines B0-B3) run end-to-end on the real data in a 2-epoch smoke test on the laptop GPU. Smoke metrics are plumbing checks only, not evidence of model quality (PASSED for the pipeline).
-- The modified pilot (10 epochs) ran on the Linux GPU machine (NVIDIA GeForce GTX 1080 Ti, 11.7 GB VRAM): 79.8 s total, 7.98 s per epoch, checkpoint saved (`saved: true`), notebook 03 executed; 18 tests passed on Linux. This is timing and pipeline evidence only, not a full reproduction (PASSED, modified pilot).
-- Two upstream-specific issues were found and documented: `model.save()` serialises the full GenePT dictionary (pickle 0.88 GB; `model.pt` about 0.9 GB), which fails with MemoryError on this low-RAM laptop but saved correctly on Linux (FAILED on Windows; PASSED on Linux); and the 0.1.7 pin on typing_extensions conflicts with newer IPython (workaround PASSED).
-- **Answer to the research question is not available yet.** It needs the full run on the Linux machine. The smoke run shows only that baselines can be computed and that the no-change baseline's `pearson_delta` is undefined (NaN) while its `pearson_mean` is high (0.97-0.99). That metric limitation is real and independent of training length.
+- The project setup is complete and reproducible: a project-local Python 3.10 environment with `celldisect 0.1.7`, PyTorch 2.1.2 + CUDA 12.1 and scvi-tools 0.20.3 works on Windows; CUDA is available to PyTorch; JAX runs on CPU on both machines (PASSED).
+- The Norman perturbation data, GenePT embeddings and Kang PBMC data were downloaded with recorded checksums; the prepared Norman split reproduces all 17 authors' tutorial checks, including the held-out perturbation lists in exact order (PASSED).
+- The tutorial-config full run (`full`, max 1000 epochs with early stopping) completed on the Linux GPU machine (NVIDIA GeForce GTX 1080 Ti, 11.7 GB VRAM) with the resource caps active (`gpu_memory_fraction: 0.5`, `jax_platform: "cpu"`):
+  - Notebook 02 (Norman): early stop at epoch 570, 4,579.95 s (1 h 16 min 20 s), 8.03 s per epoch, `saved: true`.
+  - Notebook 03: loaded the saved checkpoint, ran the effect-size check and wrote all tables and 4 figures.
+  - Notebook 01 (Kang): early stop at epoch 390, 865.11 s (14 min 25 s), 2.22 s per epoch, `saved: true`, metrics and figure written.
+- **Answer to the research question:** CellDISECT clearly beats the no-change baseline on the direction of the top-20 DE genes (28/30 perturbations, 93%) and beats the random-delta baseline on that metric in 23/30 (77%). It also shows a clear seen-to-unseen drop on the effect metrics (`pearson_delta` 0.416 seen vs 0.200 unseen) and its weakest group is unseen single-gene perturbations (`pearson_delta` 0.084; `top20_de_cosine` 0.444). But it does not beat the simple mean-delta baseline B1 overall: it wins on `pearson_delta` in 6/30 (20%), on `mse` in 4/30 (13%), and on `top20_de_cosine` in 16/30 (53%). On combinations, the additive single-gene baseline B3 is stronger: CellDISECT wins on `pearson_delta` in 0/17, `mse` in 0/17 and `top20_de_cosine` in 1/17 combos (6%).
+- `pearson_mean` is high for every method (0.97-0.99) and hides these gaps; the differences appear only on delta-based metrics.
+- Two upstream-specific issues were found and documented: `model.save()` serialises the full GenePT dictionary (pickle 0.88 GB; `model.pt` about 0.9 GB), which fails with MemoryError on this low-RAM laptop but saved and loaded correctly on Linux; and the 0.1.7 pin on `typing_extensions` conflicts with newer IPython (workaround PASSED). The `gdown --kang` download path failed on gdown 7.0.0 (`fuzzy` argument); the Kang file was obtained by a separate download and checked by size and SHA256.
 
 ## 2. Research question and objectives
 
@@ -30,70 +33,133 @@ Objectives: (1) reproduce the official perturbation tutorial faithfully; (2) eva
 
 - Windows: `tools/miniconda3` + `tools/envs/celldisect` (Python 3.10.22, torch 2.1.2+cu121, celldisect 0.1.7, scvi-tools 0.20.3, anndata 0.10.8, scanpy 1.11.5, numpy 1.26.4, jax 0.4.23 CPU, setuptools 80.10.2, ipython 8.12.3, ipykernel 6.25.0). `pip check` clean (PASSED).
 - Locks: `requirements-lock.txt`, `environment.yml`; setup scripts for Windows and Linux; details in `docs/environment_report.md` and `docs/reproducibility.md`.
-- Linux GPU machine: pilot ran on the old clone (18 tests passed, torch 2.1.2+cu121, CUDA available). Setup script rewritten (reuses the conda env, no CUDA JAX, CPU JAX default); the rewritten script and `tools/verify_env.py` are UNVERIFIED on Linux until pulled and run. The notebooks now cap GPU memory (50% default), CPU threads (4 default), keep JAX on CPU, and disable XLA preallocation.
+- Linux GPU machine: full runs on a GeForce GTX 1080 Ti (11.7 GB VRAM), torch 2.1.2+cu121, CUDA available, 18 tests passed. The notebooks cap PyTorch GPU memory (50%), CPU threads (4), keep JAX on CPU and disable XLA preallocation. The full run recorded `gpu_memory_fraction: 0.5` and `jax_platform: "cpu"` and completed without a crash (PASSED).
+- `scripts/setup_linux.sh` was rewritten (reuses the conda env, no CUDA JAX, CPU JAX default); the full run used the working env, so a clean-environment run of the rewritten script remains UNVERIFIED.
 
 ## 5. Data integrity
 
 - Norman: `norman/perturb_processed.h5ad` 2,228,610,012 bytes; GenePT pickle 460,797,248 bytes; SHA256 in `data/CHECKSUMS.md` (PASSED).
+- Kang: `kang_normalized_hvg.h5ad` 544,912,376 bytes; SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437` in `data/CHECKSUMS.md` (PASSED; obtained by a separate download because `gdown --kang` failed on gdown 7.0.0, see `docs/reproducibility.md`).
 - Split: 90,231 cells; 233 perturbations incl. ctrl; train 86,623 cells, 222 perturbations + ctrl; holdout single FOXO4, FOXL2, ARRDC3, C19orf26, PTPN12; holdout combo MAP2K6+IKZF3, FEV+ISL2, FOXA3+FOXL2, LHX1+ELMSAN1, FOXA1+FOXL2 (PASSED, matches tutorial exactly).
-- Kang data: not downloaded (UNVERIFIED).
 
 ## 6. Methods
 
 - Protocol fixed before the full run: `docs/experiment_protocol.md`; config: `configs/experiment.yaml`.
 - Tutorial configuration unchanged: 2 layers, 128 hidden, latents 32+32, dropout 0.1, batch 256, up to 1000 epochs, early stopping patience 6, lr 0.003.
 - Baselines: B0 no change; B1 mean training delta; B2 random same-type training delta (5 fixed draws per perturbation); B3 additive single-gene deltas for combos only (train-only singles, fallback mean single delta). Defined in log1p space, use the same 500 source control cells as the model, and pass through the official metric function.
-- Run labels: `smoke` = smoke test only; `pilot` = modified pilot (10 epochs); `full` = tutorial-config run. Full run > 2 h projected triggers a request for user authorization.
+- Run labels: `smoke` = smoke test only; `pilot` = modified pilot (10 epochs); `full` = tutorial-config run. The full run was authorized by the user after the pilot projection (2 h 13 min upper bound).
+- Kang notebook 01: trained from scratch with the Kang tutorial config (`weighted_classifier=True`, `cell_type_included=True`, split `split_CD14 Mono`); top-20 DE genes by |true delta| instead of Wilcoxon DEGs (documented deviation).
 
-## 7. Results — tutorial models
+## 7. Results — tutorial models (tag `full`, Linux)
 
-| Run | Status | Epochs | Time | Notes |
+| Run | Status | Epochs run (max 1000) | Time | Notes |
 |---|---|---|---|---|
-| smoke (notebook 02) | PASSED (pipeline only) | 2 | 31.3 s training (15.7 s/epoch), GPU | 30 perturbations scored; checkpoint save skipped (RAM); metrics not evidence of quality |
-| pilot (Linux, modified pilot) | PASSED (timing and pipeline only) | 10 | 79.8 s total (7.9769 s/epoch), GTX 1080 Ti 11.7 GB | notebook 02 + 03 executed; `saved: true`; `reloaded: false`; ran on the old clone without resource caps; effect-size outputs not yet copied back |
-| full (Linux) | UNVERIFIED | up to 1000, early stop | - | reported numbers |
+| Notebook 02 (Norman, main) | PASSED | 570 (early stop) | 4,579.95 s (1 h 16 min 20 s), 8.035 s/epoch | 30 perturbations scored; `saved: true`; `reloaded: false`; `gpu_memory_fraction: 0.5`; `jax_platform: "cpu"` |
+| Notebook 03 (independent analysis) | PASSED | - | short | loaded `checkpoints/full/notebook02_norman/model.pt`; all tables + 4 figures + `notebook03_effect_size.csv` |
+| Notebook 01 (Kang, adapted tutorial) | PASSED | 390 (early stop) | 865.11 s (14 min 25 s), 2.218 s/epoch | `saved: true`; `reloaded: false`; metrics + figure |
 
-Full-run projection from the pilot rate: 7.9769 s/epoch x 1000 = 2 h 13 min upper bound (no early stopping); about 1 h 16 min if early stopping at the authors' epoch 568. The upper bound exceeds 2 h, so the full run awaits user authorization.
+Earlier runs for reference: Windows smoke (2 epochs, 15.7 s/epoch, pipeline check only) and Linux modified pilot (10 epochs, 79.8 s, 7.98 s/epoch, old clone without caps).
 
-Authors' tutorial reference (author-reported, Colab GPU): early stop at epoch 568 in 1 h 25 min 46 s; seen (n=20) pearson_delta 0.3944, top20_de_cosine 0.7186; unseen (n=10) pearson_delta 0.1521, top20_de_cosine 0.6096.
+Notebook 02 by split (source: `notebook02_metrics_grouped_by_split.csv`):
 
-## 8. Results — independent analysis (smoke plumbing + pending full run)
+| Split | n perts | pearson_mean | pearson_delta | mse | top20_de_pearson | top20_de_cosine |
+|---|---|---|---|---|---|---|
+| seen | 20 | 0.9873 | 0.4164 | 0.00825 | 0.9562 | 0.7267 |
+| unseen | 10 | 0.9866 | 0.1998 | 0.00941 | 0.9477 | 0.6164 |
 
-On the Linux pilot, notebook 03 executed and wrote its outputs; the pilot tables were not copied back yet, so the pilot baseline numbers are UNVERIFIED here.
+Authors' tutorial reference (author-reported, Colab GPU): seen pearson_delta 0.3944, top20_de_cosine 0.7186; unseen pearson_delta 0.1521, top20_de_cosine 0.6096. Same range, not identical; not a reproduction claim.
 
-The smoke run (2 epochs, untrained model) now produces the full baseline comparison set and confirms the pipeline: `results/tables/runs/smoke/notebook03_*.csv/json` and 3 figures. These numbers are plumbing checks only, not evidence of model quality. Group means of `pearson_delta` (smoke):
+Notebook 02 by group:
 
-| group (n perts) | model | B1 mean delta | B2 random delta (mean of 5) | B3 additive (combos only) |
+| Group | n perts | pearson_mean | pearson_delta | mse | top20_de_pearson | top20_de_cosine |
+|---|---|---|---|---|---|---|
+| seen single | 8 | 0.9917 | 0.2917 | 0.00453 | 0.9549 | 0.5426 |
+| seen combo | 12 | 0.9843 | 0.4995 | 0.01072 | 0.9571 | 0.8495 |
+| unseen single | 5 | 0.9898 | 0.0840 | 0.00648 | 0.9735 | 0.4437 |
+| unseen combo | 5 | 0.9834 | 0.3155 | 0.01234 | 0.9219 | 0.7890 |
+
+Notebook 01 (Kang), CD14 Mono ctrl -> stimulated counterfactual (source: `notebook01_kang_metrics.csv`):
+
+| Method | Gene set | n genes | Pearson | Delta Pearson |
 |---|---|---|---|---|
-| seen single (8) | 0.133 | 0.380 | 0.247 | - |
-| seen combo (12) | 0.125 | 0.756 | 0.481 | 0.915 |
-| unseen single (5) | 0.074 | 0.749 | 0.439 | - |
-| unseen combo (5) | 0.089 | 0.777 | 0.385 | 0.928 |
+| CellDISECT | all genes | 5,000 | 0.9286 | 0.8268 |
+| CellDISECT | top-20 DE (by \|true delta\|) | 20 | 0.7904 | 0.8934 |
+| B0 control (no change) | all genes | 5,000 | 0.7539 | NaN |
+| B0 control (no change) | top-20 DE (by \|true delta\|) | 20 | -0.2106 | NaN |
 
-B0 control has undefined `pearson_delta` (NaN) because its predicted delta is zero; its `pearson_mean` is high (0.973-0.994 in smoke groups). Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 23/30 and on MSE 0/30; vs B1 2/30 (`pearson_delta`), 5/30 (`top20_de_cosine`), 2/30 (MSE); vs B2 3/30, 11/30, 6/30; vs B3 (17 combos) 0/17 on all three metrics. Model-vs-baseline conclusions, failure cases and effect-size ratios remain UNVERIFIED until the `full` run on Linux.
+The model beats the no-change baseline on all reported numbers. B0 `delta_pearson` is NaN (zero delta). Only the B0 baseline was computed for Kang.
 
-One finding already visible in the smoke run and in unit tests: B0 (no change) has undefined `pearson_delta` (NaN) because a zero delta has no correlation, while its `pearson_mean` is high (0.973-0.994 in smoke groups). Any evaluation that reports only `pearson_mean` cannot separate a model from a no-change baseline; `pearson_delta` cannot be used against B0. (PASSED for the definition; the general importance is a design-level limitation.)
+## 8. Results — independent analysis (notebook 03, full run)
+
+Group means per method (30 perturbations; B3 for 17 combos only):
+
+| Group | Method | pearson_mean | pearson_delta | mse | top20_de_pearson | top20_de_cosine |
+|---|---|---|---|---|---|---|
+| seen single (8) | CellDISECT | 0.992 | 0.292 | 0.0045 | 0.955 | 0.543 |
+| | B0 control | 0.993 | NaN | 0.0030 | 0.831 | 0.000 |
+| | B1 mean delta | 0.993 | 0.380 | 0.0036 | 0.842 | 0.389 |
+| | B2 random delta | 0.984 | 0.247 | 0.0066 | 0.801 | 0.249 |
+| seen combo (12) | CellDISECT | 0.984 | 0.500 | 0.0107 | 0.957 | 0.849 |
+| | B0 control | 0.973 | NaN | 0.0115 | 0.642 | 0.000 |
+| | B1 mean delta | 0.982 | 0.756 | 0.0061 | 0.752 | 0.826 |
+| | B2 random delta | 0.968 | 0.481 | 0.0108 | 0.713 | 0.529 |
+| | B3 additive | 0.994 | 0.915 | 0.0021 | 0.949 | 0.962 |
+| unseen single (5) | CellDISECT | 0.990 | 0.084 | 0.0065 | 0.974 | 0.444 |
+| | B0 control | 0.994 | NaN | 0.0029 | 0.924 | 0.000 |
+| | B1 mean delta | 0.996 | 0.749 | 0.0015 | 0.952 | 0.837 |
+| | B2 random delta | 0.988 | 0.439 | 0.0045 | 0.856 | 0.449 |
+| unseen combo (5) | CellDISECT | 0.983 | 0.316 | 0.0123 | 0.922 | 0.789 |
+| | B0 control | 0.978 | NaN | 0.0106 | 0.781 | 0.000 |
+| | B1 mean delta | 0.986 | 0.777 | 0.0051 | 0.841 | 0.798 |
+| | B2 random delta | 0.972 | 0.385 | 0.0118 | 0.836 | 0.473 |
+| | B3 additive | 0.996 | 0.928 | 0.0018 | 0.989 | 0.982 |
+
+Win counts (CellDISECT better than baseline on the same perturbation, source: `notebook03_win_counts.csv`):
+
+| Baseline | n compared | pearson_delta | top20_de_cosine | mse |
+|---|---|---|---|---|
+| B0 control | 30 | not comparable (B0 NaN) | 28/30 (93%) | 9/30 (30%) |
+| B1 mean delta | 30 | 6/30 (20%) | 16/30 (53%) | 4/30 (13%) |
+| B2 random delta (mean of 5) | 30 | 14/30 (47%) | 23/30 (77%) | 13/30 (43%) |
+| B3 additive (combos only) | 17 | 0/17 (0%) | 1/17 (6%) | 0/17 (0%) |
+
+Effect size (ratio of predicted delta norm to true delta norm; 1 = correct size, source: `notebook03_effect_size.csv`):
+
+| Group | CellDISECT | B1 mean delta | B3 additive |
+|---|---|---|---|
+| seen single | 1.269 | 1.051 | - |
+| seen combo | 0.932 | 0.549 | 1.053 |
+| unseen single | 1.290 | 1.081 | - |
+| unseen combo | 0.786 | 0.523 | 0.817 |
+
+Findings:
+
+1. CellDISECT beats the no-change baseline on `top20_de_cosine` (93%) and `mse` (30%), and beats the random-delta baseline on `top20_de_cosine` (77%) and `pearson_delta` (47%).
+2. CellDISECT does not beat the mean-delta baseline B1 overall (20% on `pearson_delta`, 13% on `mse`, 53% on `top20_de_cosine`). B1 has higher `pearson_delta` and lower `mse` in every group except the top-20 DE direction where CellDISECT leads on seen combos (0.849 vs 0.826).
+3. On combinations, the additive baseline B3 is stronger: CellDISECT wins 0/17 on `pearson_delta`, 0/17 on `mse`, 1/17 on `top20_de_cosine`.
+4. Unseen single-gene perturbations are the weakest group (`pearson_delta` 0.084, `top20_de_cosine` 0.444, 0/5 wins against B1). Worst perturbations: STIL (-0.223, seen single), ARRDC3 (-0.176, unseen single), BCORL1 (-0.101, seen single), FOXO4 (-0.086, unseen single), FOXF1 (-0.012, seen single), FOXL2 (0.036, unseen single), LHX1+ELMSAN1 (0.048, unseen combo).
+5. CellDISECT predicts delta magnitudes close to the true norm (0.79-1.29), but inflates single-gene effects (1.27-1.29) where direction accuracy is low. B1 shrinks combination effects to about half (0.52-0.55).
+6. `pearson_mean` is high for all methods (0.97-0.99), including B0 (0.973-0.994), so it cannot separate a model from a no-change baseline. B0 `pearson_delta` is NaN (zero delta); model vs B0 must use MSE or `top20_de_cosine`.
+7. Figures: `results/figures/runs/full/` (12 PNGs: notebook 01 counterfactual scatter; notebook 02 bar plot, histogram, 4 scatter plots; notebook 03 effect-size ratio, model metrics by group, model vs baselines, per-perturbation `pearson_delta`).
 
 ## 9. Limitations
 
-See `docs/limitations.md`: small unseen groups (n=5), one split seed, 20 seen perturbations only, one cell line, variable cells per perturbation, oracle top-20 DE selection, magnitude-insensitive correlation metrics, additive embeddings for combinations, sparse-load adaptation, Windows memory/save limitation, preprint status.
+See `docs/limitations.md`: small unseen groups (n=5), one split seed, 20 seen perturbations only, one cell line for the main analysis, variable cells per perturbation, oracle top-20 DE selection, magnitude-insensitive correlation metrics, additive embeddings for combinations, sparse-load adaptation, Windows memory/save limitation, Kang deviations (from-scratch training, top-20 by true delta instead of Wilcoxon, B0 only, one split and one comparison), preprint status.
 
 ## 10. Evidence ledger
 
-- PASSED: environment build + verification; data download sizes + SHA256; 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run (baselines B0-B3, win counts, failure table) with effect-size step skipped; baseline code review fixes (control sampling match, B2 5 draws, B3 combos only, chunked reads, visualization helpers); metric cross-check vs official; B0 NaN pearson_delta; Linux pilot run (10 epochs, 79.8 s, 7.98 s/epoch, GTX 1080 Ti, notebook 02 + 03 executed); checkpoint save on Linux (`saved: true`).
-- UNVERIFIED: rewritten Linux setup script and `tools/verify_env.py` on Linux; checkpoint load and effect-size check (`reloaded: false`; `notebook03_effect_size.csv` not confirmed); short capped pilot rerun; full run; model-vs-baseline conclusions; Kang notebook.
-- FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (broken, removed).
+- PASSED: environment build + verification; data download sizes + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run; baseline code review fixes; metric cross-check vs official; B0 NaN `pearson_delta`; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, GTX 1080 Ti; `saved: true`; `gpu_memory_fraction: 0.5`; `jax_platform: "cpu"`); notebook 03 full run (checkpoint load, effect-size table, 4 figures); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, 2.22 s/epoch, `saved: true`, metrics, figure).
+- UNVERIFIED: clean-environment run of the rewritten `scripts/setup_linux.sh`; `gdown --kang` fallback fix on Linux.
+- FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (removed); `gdown --kang` on gdown 7.0.0 (`fuzzy` argument).
 - BLOCKED: none.
 
 ## 11. Reproducibility
 
-Commands, seeds, output map and the complete list of deviations from the official notebooks: `docs/reproducibility.md`. Windows smoke reproduction: `CELLDISECT_RUN_TAG=smoke CELLDISECT_MAX_EPOCHS=2 CELLDISECT_SAVE_MODEL=0` then run notebook 02 and notebook 03 with `CELLDISECT_RUN_TAG=smoke`.
+Commands, seeds, output map and the complete list of deviations from the official notebooks: `docs/reproducibility.md`. Windows smoke reproduction: `CELLDISECT_RUN_TAG=smoke CELLDISECT_MAX_EPOCHS=2 CELLDISECT_SAVE_MODEL=0` then run notebook 02 and notebook 03 with `CELLDISECT_RUN_TAG=smoke`. Full-run reproduction on Linux: `CELLDISECT_RUN_TAG=full CELLDISECT_MAX_EPOCHS=1000` for notebooks 02 and 03, and for notebook 01 after `python src/download_data.py --data-dir data --kang` (or a manual download of the same file). Results of the full run are committed under `results/tables/runs/full/` and `results/figures/runs/full/` and the executed notebooks under `notebooks/`.
 
 ## 12. Recommended next steps (and CV recommendation)
 
-1. Linux machine: back up the pilot notebooks (`cp notebooks/02_*.ipynb notebooks/03_*.ipynb ~/pilot_backup/`), `git checkout -- notebooks/`, `git pull origin main`; run `python tools/verify_env.py` and `python -m pip check`.
-2. Short capped pilot rerun (`CELLDISECT_RUN_TAG=pilot CELLDISECT_MAX_EPOCHS=10`) to confirm the resource caps and the CPU JAX default. The full-run projection from the first pilot is 2 h 13 min upper bound (about 1 h 16 min with early stopping); ask the user for authorization.
-3. Full run + notebook 03 with tag `full`; bring back small outputs (CSV/JSON/figures) only, and confirm `notebook03_effect_size.csv`.
-4. Try Kang (`--kang`), run notebook 01 if the file is reachable.
-5. Update tables, figures, `docs/limitations.md`, `reports/technical_report.md`, and this 12-section summary with the real numbers.
-6. **CV recommendation (CV not modified):** the user may add one line under "Projects" after the full results exist: "Independent exploration of CellDISECT (bioRxiv 2025 preprint): reproducible Python/PyTorch environment, reproduced tutorial split, critical evaluation of perturbation prediction on seen, unseen single-gene and combinatorial perturbations against simple reference baselines" with the results summary numbers, one or two figures, and the code link (only after the user approves publishing the repository). Do not claim reproduction of the paper's results; describe it as an independent tutorial-config re-run and baseline audit. Mention the fit with the MEGA Research Group (computational biology / machine learning for single-cell data).
+1. Re-run the Linux full commands only if you change code or hardware: results are sensitive to the GPU and library build at the last decimal only, and GPU kernels are not bitwise deterministic.
+2. Optional follow-ups: more random splits, more seen perturbations, B1/B3 baselines for Kang, a second cell line, or a longer training budget (the run stopped at 570 of 1000 epochs by early stopping, as in the tutorial).
+3. If you want the `gdown --kang` path to work, run `python src/download_data.py --data-dir data --kang` on a machine without `data/kang_normalized_hvg.h5ad` and check `present:`.
+4. **CV recommendation (CV not modified):** the user may add one line under "Projects": "Independent exploration of CellDISECT (bioRxiv 2025 preprint): reproducible Python/PyTorch environment, reproduced tutorial split, critical evaluation of perturbation prediction on seen, unseen single-gene and combinatorial perturbations against simple reference baselines" with the results summary numbers (for example, top-20 DE direction beats no-change in 28/30 perturbations, but the mean-delta and additive baselines are stronger on delta metrics), one or two figures, and the code link (only after the user approves publishing the repository). Do not claim reproduction of the paper's results; describe it as an independent tutorial-config re-run and baseline audit. Mention the fit with the MEGA Research Group (computational biology / machine learning for single-cell data).

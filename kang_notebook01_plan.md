@@ -1,6 +1,6 @@
 # Notebook 01 (Kang PBMC): plan and run steps
 
-Status: 2026-12-21. I did not start any of it.
+Status: 2026-12-22. Done on the Linux machine on 2026-12-21: the Kang file was downloaded by a separate route (544,912,376 bytes, SHA256 `f04d4d31...`) after `gdown --kang` failed on gdown 7.0.0 (`fuzzy` keyword), and notebook 01 ran on tag `full` (early stop at epoch 390, 865.11 s, 2.22 s/epoch, `saved: true`). Results: `results/tables/runs/full/notebook01_*` and `results/figures/runs/full/notebook01_kang_counterfactual.png`. This file stays for a rerun.
 Evidence labels: PASSED / FAILED / UNVERIFIED / BLOCKED.
 
 ## 1. Check if the Google Drive file is reachable

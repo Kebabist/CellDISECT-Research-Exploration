@@ -1,6 +1,7 @@
 # Linux GPU machine: all run steps and commands
 
-Status: dated snapshot (2026-12-21). This is the one-file command list for the Linux GPU machine.
+Status: dated snapshot (2026-12-21, updated 2026-12-22). This is the one-file command list for the Linux GPU machine.
+Done on the Linux machine on 2026-12-21: full run of notebooks 02 and 03 (tag `full`: early stop at epoch 570, 4,579.95 s, 8.03 s/epoch, caps active) and notebook 01 (tag `full`: early stop at epoch 390, 865.11 s, 2.22 s/epoch). Results are committed. Remaining steps below are for a rerun or a new machine.
 It covers all scenarios: update or first clone, environment setup and repair, data, tests,
 notebooks 01, 02 and 03 (smoke, pilot, full), monitoring, outputs and common problems.
 The longer guide `docs/upload_and_run_guide.md` has more background. Other short files:
@@ -35,7 +36,7 @@ git log --oneline -3
 ls tools/verify_env.py
 ```
 
-Expected: the top commit is the newest commit on `main` (at least `b503b02`), and `tools/verify_env.py` exists.
+Expected: the top commit is the newest commit on `main` (at least `f7008bb`, the full-run results), and `tools/verify_env.py` exists.
 If the clone came from the bundle, set GitHub as `origin` first:
 `git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
 If git asks for a password, type `Kebabist` and paste the token. The text does not show.
@@ -132,6 +133,9 @@ Expected files: `data/norman/perturb_processed.h5ad`, `data/GenePT_gene_embeddin
 and after `--kang`: `data/kang_normalized_hvg.h5ad`.
 Expected from `data_inspection.py`: all 17 checks match.
 The download script writes sizes and SHA256 into `data/CHECKSUMS.md`.
+Note: on gdown 7.0.0 `--kang` failed with `download() got an unexpected keyword argument 'fuzzy'`.
+The Kang file was obtained by a separate download and checked (544,912,376 bytes, SHA256 `f04d4d31...`).
+The script now retries `gdown.download` without `fuzzy` on `TypeError` (fix UNVERIFIED on Linux).
 
 ## 6. Tests
 
@@ -203,11 +207,11 @@ Check `notebook02_train_info.json` for:
 First pilot result (2026-12-21, old clone without caps, already done):
 - 10 epochs in 79.8 s (7.9769 s per epoch) on a GTX 1080 Ti (11.7 GB VRAM); `saved: true`, `reloaded: false`.
 - Full-run projection: 7.9769 x 1000 = 2 h 13 min upper bound; about 1 h 16 min if early stopping at epoch 568.
-- The full run waits for user authorization. A short capped pilot rerun is still needed to confirm the caps.
+- The user authorized the full run. It is done (section 10): early stop at epoch 570, 4,579.95 s, 8.03 s/epoch, `saved: true`, `gpu_memory_fraction: 0.5`, `jax_platform: "cpu"`. A separate capped pilot rerun is not needed.
 
 Detach from tmux: press `Ctrl+B`, then `D`. Reattach: `tmux attach -t celldisect_pilot`.
 
-## 10. Notebook 02 + 03: full run (only after authorization, in tmux)
+## 10. Notebook 02 + 03: full run (done 2026-12-21; use for a rerun, in tmux)
 
 ### 10.1 Check the code, env and memory (outside tmux)
 
@@ -341,6 +345,9 @@ export CELLDISECT_MAX_EPOCHS=1000
 
 The first save tells you whether `checkpoints/pilot/notebook01_kang/model.pt` works.
 Delete a checkpoint folder before rerunning if it holds an old or incomplete model.
+
+Result on 2026-12-21 (tag `full`): early stop at epoch 390, 865.11 s, 2.22 s/epoch, `saved: true`;
+Kang metrics CellDISECT all genes pearson 0.9286 / delta 0.8268, top-20 DE 0.7904 / 0.8934; B0 control 0.7539 / -0.2106.
 
 Outputs for notebook 01 under `results/tables/runs/<tag>/`: `notebook01_train_info.json`,
 `notebook01_kang_metrics.csv` (CellDISECT and B0 no-change, all genes and top-20 DE by |true delta|), and

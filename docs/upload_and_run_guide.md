@@ -4,6 +4,8 @@ This guide shows how to move this project to the Linux GPU machine and run it.
 It also shows how to run it on the Windows laptop.
 Use simple English. One step at a time.
 
+Status (2026-12-22): the full runs (notebooks 02, 03 and 01, tag `full`) are done on the Linux machine, and the results are committed in the repository. This guide stays valid for a rerun or a new machine.
+
 The project is on GitHub (private repository):
 
 `https://github.com/Kebabist/CellDISECT-Research-Exploration`
@@ -282,10 +284,9 @@ First pilot result (2026-12-21, old clone without caps, already done):
 - 10 epochs in 79.8 s (7.9769 s per epoch) on a GTX 1080 Ti (11.7 GB VRAM).
 - `saved: true`, `reloaded: false`. Notebook 03 ran; `notebook03_effect_size.csv` is not confirmed yet.
 - Full-run projection: 2 h 13 min upper bound; about 1 h 16 min if early stopping at epoch 568.
-- The full run waits for user authorization.
-- Run a short pilot again after the update to confirm the resource caps and the CPU JAX default.
+- The user authorized the full run. Full run result (2026-12-21, caps active): early stop at epoch 570, 4,579.95 s, 8.03 s/epoch, `saved: true`, `gpu_memory_fraction: 0.5`, `jax_platform: "cpu"`.
 
-## 8. Full run on Linux in tmux (only after authorization)
+## 8. Full run on Linux in tmux (done 2026-12-21; use for a rerun)
 
 ### 8.1 Check the code, env and memory (outside tmux)
 
@@ -416,8 +417,11 @@ Expected: `present: data/kang_normalized_hvg.h5ad`; shape about 13,576 cells x 5
 
 ### 9.2 Record the result
 
-- If the checks pass: record Kang as PASSED in `docs/environment_report.md`, in `data/CHECKSUMS.md` (written by the script) and in the report evidence ledgers. Add the download date.
-- If the curl check returns an error page, the script prints `Kang file NOT available`, or the file fails the h5ad checks: record notebook 01 as BLOCKED with the exact message, command and date in `docs/environment_report.md` and the evidence ledgers. Do not swap in a different Kang file from another source without recording it as a deviation in `docs/reproducibility.md` section 5.
+Result on 2026-12-21: `gdown --kang` failed with `download() got an unexpected keyword argument 'fuzzy'` (gdown 7.0.0).
+The Kang file was obtained by a separate download and checked: `kang_normalized_hvg.h5ad`, 544,912,376 bytes,
+SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437`. It is recorded in `data/CHECKSUMS.md`.
+The script now retries `gdown.download` without `fuzzy` on `TypeError` (fix UNVERIFIED on Linux).
+If the curl check returns an error page, the script prints `Kang file NOT available`, or the file fails the h5ad checks: record notebook 01 as BLOCKED with the exact message, command and date in `docs/environment_report.md` and the evidence ledgers. Do not swap in a different Kang file from another source without recording it as a deviation in `docs/reproducibility.md` section 5.
 
 ### 9.3 Run notebook 01
 
@@ -444,9 +448,10 @@ Note: `results/` is in `.gitignore`. Git does not track these files by default (
 
 ## 11. Update reports on Windows
 
-Edit these files with the real numbers from the run:
+Done on 2026-12-22: the full-run numbers are in these files. Update them again after a new run:
 - `reports/technical_report.md`
 - `reports/final_research_summary.md`
+- `reports/implementation_report.md`
 - `docs/limitations.md`
 - `README.md`
 

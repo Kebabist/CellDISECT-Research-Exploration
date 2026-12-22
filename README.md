@@ -16,7 +16,7 @@ How does CellDISECT's counterfactual prediction performance vary across seen, un
 | Machine | Role |
 |---|---|
 | Windows laptop (this workspace): RTX 3050 Ti 4 GB, 15.6 GB RAM, everything on `D:` | Code, environment, data inspection, tests, smoke tests, docs |
-| Linux GPU machine | Pilot and full training runs, final model metrics (see `scripts/setup_linux.sh`) |
+| Linux GPU machine | Pilot and full training runs, final model metrics (done 2026-12-21; see `scripts/setup_linux.sh`) |
 
 Plan and phase map: `docs/implementation_plan.md`. Protocol: `docs/experiment_protocol.md`.
 
@@ -110,12 +110,26 @@ Run tags and labels: `smoke` = smoke test only; `pilot` = modified pilot; `full`
 
 Every claim in the reports carries one label: **PASSED** (seen in our own run), **FAILED**, **UNVERIFIED** (not run or not checked), **BLOCKED**. Numbers from the paper or from the authors' tutorial output are marked "author-reported" and are not our evidence.
 
-## Status (2026-12-21)
+## Status (2026-12-22) — final
 
-- Phase 0-3 done: audit, environment, background/model/protocol docs, data downloaded and verified (all 17 tutorial split checks match).
-- Windows smoke test passed: notebook 02 (2 epochs, 15.7 s/epoch on the laptop GPU) and notebook 03 (baselines B0-B3) run end-to-end on the real data. Metrics from the smoke run are plumbing checks only.
-- Linux pilot passed (modified pilot, 10 epochs): notebook 02 trained in 79.8 s (7.98 s/epoch) on a GeForce GTX 1080 Ti (11.7 GB VRAM), 18 tests passed, the checkpoint saved (`saved: true`), and notebook 03 executed. The pilot ran on the old clone before the CPU JAX and resource-cap fixes. It is timing and pipeline evidence only, not a full run.
-- Pending on the Linux GPU machine: pull the newest commit on `main`, run `tools/verify_env.py`, short capped pilot rerun, authorized full run (projected upper bound 2 h 13 min), final notebook 03 results, Kang notebook 01 (data not yet available).
-- On this laptop `model.save()` fails with MemoryError (scvi `save()` pickles the full GenePT dict; 0.88 GB pickle, checkpoint about 0.9 GB). Use `CELLDISECT_SAVE_MODEL=0` for smoke runs. Save passed on the Linux pilot; reload and the effect-size check are still UNVERIFIED.
+- Phase 0-3 done: audit, environment, background/model/protocol docs, data downloaded and verified (all 17 tutorial split checks match). Norman, GenePT and Kang files have recorded sizes and SHA256.
+- Windows smoke test passed (2 epochs, 15.7 s/epoch on the laptop GPU): notebook 02 and notebook 03 (baselines B0-B3) run end-to-end on the real data. Smoke metrics are plumbing checks only.
+- Linux pilot passed (modified pilot, 10 epochs, 79.8 s, 7.98 s/epoch on a GTX 1080 Ti); 18 tests passed.
+- Linux full run passed (tag `full`, max 1000 epochs with early stopping, resource caps active: `gpu_memory_fraction: 0.5`, `jax_platform: "cpu"`):
+  - Notebook 02 (Norman): early stop at epoch 570, 4,579.95 s (1 h 16 min 20 s), 8.03 s/epoch, `saved: true`.
+  - Notebook 03: loaded the saved checkpoint; all tables and 4 figures; `notebook03_effect_size.csv` present.
+  - Notebook 01 (Kang): early stop at epoch 390, 865.11 s (14 min 25 s), 2.22 s/epoch, `saved: true`.
+- Results are committed under `results/tables/runs/full/`, `results/figures/runs/full/` and in the executed notebooks.
 
-See `reports/final_research_summary.md` (interim) and `docs/phase0_audit.md` for details and next steps.
+### Key results (full run, our own runs; not a reproduction of the paper)
+
+- CellDISECT (notebook 02, 30 perturbations) beats the no-change baseline B0 on the top-20 DE direction in 28/30 perturbations (93%) and beats the random-delta baseline B2 on that metric in 23/30 (77%).
+- Seen vs unseen: `pearson_delta` 0.416 vs 0.200; `top20_de_cosine` 0.727 vs 0.616. Unseen single-gene perturbations are the weakest group (`pearson_delta` 0.084, `top20_de_cosine` 0.444).
+- CellDISECT does not beat the mean-delta baseline B1 overall: wins on `pearson_delta` 6/30 (20%), `mse` 4/30 (13%), `top20_de_cosine` 16/30 (53%).
+- The additive single-gene baseline B3 is stronger on combinations: CellDISECT wins on `pearson_delta` 0/17, `mse` 0/17, `top20_de_cosine` 1/17 (6%).
+- `pearson_mean` is high for every method (0.97-0.99), including B0; it cannot separate a model from a no-change baseline. B0 `pearson_delta` is NaN (zero delta).
+- Kang (notebook 01): CellDISECT all-gene pearson 0.9286, delta pearson 0.8268; top-20 DE pearson 0.7904, delta pearson 0.8934; B0 control 0.7539 and -0.2106.
+- On this laptop `model.save()` fails with MemoryError (scvi `save()` pickles the full GenePT dict; 0.88 GB pickle, checkpoint about 0.9 GB). Use `CELLDISECT_SAVE_MODEL=0` for smoke runs. Save and load passed on Linux.
+- `gdown --kang` failed on gdown 7.0.0 (`fuzzy` argument); the Kang file was obtained by a separate download and checked by size and SHA256. The script now retries without `fuzzy`; that fix is UNVERIFIED on Linux.
+
+See `reports/final_research_summary.md` (final), `reports/technical_report.md` and `docs/limitations.md` for all numbers, tables and limits.
