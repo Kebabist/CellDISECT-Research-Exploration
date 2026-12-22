@@ -898,10 +898,12 @@ else:
             "delta_norm_ratio_model": float(np.linalg.norm(d_pred) / (np.linalg.norm(d_true) + 1e-12)),
         })
     effect_df = pd.DataFrame(eff_rows)
+    # Same sampled 500-control-cell anchor as the model and src/evaluation.py
+    ctrl_sample_log = np.log1p(to_np(preds[eval_perts[0]][0])).mean(0)
     # B1 delta norm (mean training delta) and B3 delta norm for combos
-    b1_delta = np.mean([log_means[q] - ctrl_log for q in train_perts], axis=0)
+    b1_delta = np.mean([log_means[q] - ctrl_sample_log for q in train_perts], axis=0)
     train_single = [q for q in train_perts if "+" not in q]
-    mean_single_delta = np.mean([log_means[q] - ctrl_log for q in train_single], axis=0)
+    mean_single_delta = np.mean([log_means[q] - ctrl_sample_log for q in train_single], axis=0)
     extra = []
     for p in effect_df.perturbation:
         ratio_b1 = float(np.linalg.norm(b1_delta) / (effect_df.loc[effect_df.perturbation == p, "true_delta_l2"].iloc[0] + 1e-12))
@@ -909,7 +911,7 @@ else:
         if "+" in p:
             d3 = np.zeros_like(b1_delta)
             for g in p.split("+"):
-                d3 = d3 + (log_means[g] - ctrl_log if g in train_single else mean_single_delta)
+                d3 = d3 + (log_means[g] - ctrl_sample_log if g in train_single else mean_single_delta)
         extra.append({"perturbation": p, "delta_norm_ratio_B1": ratio_b1, "delta_norm_ratio_B3": (float(np.linalg.norm(d3) / (effect_df.loc[effect_df.perturbation == p, "true_delta_l2"].iloc[0] + 1e-12)) if d3 is not None else np.nan)})
     effect_df = effect_df.merge(pd.DataFrame(extra), on="perturbation")
     effect_df.to_csv(TABLE_DIR / "notebook03_effect_size.csv", index=False)
