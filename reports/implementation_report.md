@@ -255,10 +255,10 @@ Notebook 03 win counts (CellDISECT better than baseline, source: `notebook03_win
 |---|---|---|---|---|
 | B0 control | 30 | not comparable (NaN) | 28/30 (93%) | 9/30 (30%) |
 | B1 mean delta | 30 | 6/30 (20%) | 16/30 (53%) | 4/30 (13%) |
-| B2 random delta (mean of 5) | 30 | 14/30 (47%) | 23/30 (77%) | 13/30 (43%) |
+| B2 random delta (mean of 5) | 30 | 13/30 (43%) | 22/30 (73%) | 13/30 (43%) |
 | B3 additive (combos only) | 17 | 0/17 (0%) | 1/17 (6%) | 0/17 (0%) |
 
-Effect size (predicted/true delta norm; 1 = correct size): CellDISECT 1.269 (seen single), 0.932 (seen combo), 1.290 (unseen single), 0.786 (unseen combo); B1 1.051, 0.549, 1.081, 0.523; B3 1.053 (seen combo), 0.817 (unseen combo).
+Effect size (predicted/true delta norm; 1 = correct size): CellDISECT 1.269 (seen single), 0.932 (seen combo), 1.290 (unseen single), 0.786 (unseen combo); B1 1.109, 0.580, 1.140, 0.552; B3 1.102 (seen combo), 0.867 (unseen combo).
 
 Notebook 01 (Kang), CD14 Mono ctrl -> stimulated (source: `notebook01_kang_metrics.csv`):
 
@@ -273,7 +273,20 @@ Key finding: CellDISECT beats the no-change baseline (top-20 DE direction 93%) a
 
 Combo failure note (tables only; details in `reports/final_research_summary.md` section 8b and `reports/technical_report.md` section 9.5): both seen and unseen combos fail (0/17 wins on `pearson_delta` and `mse`, 1/17 on `top20_de_cosine`). Effect-size overstatement does not explain the loss: the model understates combos (ratio 0.932 seen, 0.786 unseen) and its size error is similar to B3. The loss is in direction. The model shrinks the largest combos most (true norm vs ratio Spearman -0.801), which can add to the MSE gap.
 
-Uncertainty note (tables only; `scripts/stats_uncertainty.py` writes `results/tables/runs/full/notebook03_stats_*.csv`, including all-baseline gaps in `notebook03_stats_model_vs_baseline_gaps.csv`; methods note: `docs/statistical_methods.md`; details in `reports/final_research_summary.md` section 8c and `reports/technical_report.md` section 9.6): 95% bootstrap CIs and paired tests on the existing tables, no new training. Model vs B3 mean `pearson_delta` gap -0.474 (95% CI -0.561 to -0.391, Wilcoxon p=1.5e-05) across 17 combos; win rate vs B3 0/17 (Wilson 95% CI 0-18.4%). Win rate vs B1 `pearson_delta` 6/30 (bootstrap 95% CI 6.7-33.3%). Combo correlations: `pearson_delta` gap vs size gap rho -0.09 (CI -0.66 to 0.40, permutation p=0.74); true delta norm vs model ratio rho -0.80 (CI -0.94 to -0.44, p=0.0006).
+Uncertainty note (tables only; `scripts/stats_uncertainty.py` writes `results/tables/runs/full/notebook03_stats_*.csv`, including all-baseline gaps in `notebook03_stats_model_vs_baseline_gaps.csv`; methods note: `docs/statistical_methods.md`; details in `reports/final_research_summary.md` section 8c and `reports/technical_report.md` section 9.6): 95% bootstrap CIs and paired tests on the existing tables, no new training. Model vs B3 mean `pearson_delta` gap -0.479 (95% CI -0.567 to -0.396, Wilcoxon p=1.5e-05) across 17 combos; win rate vs B3 0/17 (Wilson 95% CI 0-18.4%). Win rate vs B1 `pearson_delta` 6/30 (bootstrap 95% CI 6.7-33.3%). Combo correlations: `pearson_delta` gap vs size gap rho -0.05 (CI -0.67 to 0.44, permutation p=0.85); true delta norm vs model ratio rho -0.80 (CI -0.94 to -0.44, p=0.0006). Numbers are from the anchor-fix rerun (commit `492e0c5`).
+
+## 11c. Combo direction diagnosis (inference only, Linux, tag `full`)
+
+Source: `scripts/diagnose_combo_direction.py` on `checkpoints/full/notebook02_norman/model.pt`, pushed as commit `c78c6e8`. Outputs: `results/tables/runs/full/combo_direction_diagnosis.csv` (17 combos), `combo_direction_diagnosis_top_genes.csv` (25 genes), `combo_direction_diagnosis_summary.json`. Inference only: no training, no checkpoint change. Consistency check: `max_abs_diff_pd_B3_vs_committed` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096 (small inference-sampling residual).
+
+Key numbers:
+
+- Group means (cosine of model prediction to true combo): seen combo 0.446, unseen combo 0.252, all 0.389. B3: seen 0.922, unseen 0.934, all 0.926.
+- Top-20 DE cosine: model seen 0.848, unseen 0.790; B3 seen 0.963, unseen 0.983. Top-20 overlap: model about 5 of 20, B3 about 13-14 of 20.
+- Model vs its own additive combination of singles: cosine 0.930 (seen) / 0.957 (unseen), relative norm about 0.44, cosine to mean training single 0.139 (seen) / 0.104 (unseen). The direct combo prediction beats the additive of its own singles on `pearson_delta` in all 17 combos.
+- Pairwise cosine between the 17 combo delta vectors: model 0.642, B3 0.592, true 0.584.
+- Gene-level: per combo the model misses about 15 of the 20 true top-20 genes and puts about 15 false-positive genes in its top-20. Top false-positive gene `ENSG00000261758` appears in the model top-20 in all 17 combos and never in the true top-20. Top wrong-sign gene `ENSG00000197061` has the wrong sign in 8 of the 14 combos where it is a true top-20 DE gene.
+- Conclusion: the combo loss is a direction problem, not a size problem. The model uses gene-specific information (not close to the mean training single) but does not combine the two genes' effects in a way that matches the measured combo. Its combo predictions are more similar to each other than the true combos are.
 
 ## 12. Problems found and how they were handled
 
@@ -312,6 +325,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
   - `7008dc5` Update interim reports and docs with smoke baseline numbers and code review fixes.
   - `896fc4e` Add transfer checklist for Linux GPU handoff.
   - Later commits up to `f7008bb` (2026-12-21): CPU JAX on Linux, tracked `tools/verify_env.py`, GPU/CPU resource caps in the notebooks, pilot results in the reports, tmux full-run commands in the guides, the Kang plan and Kang check steps, docs updates; `f7008bb` adds the full-run results (tables, figures, executed notebooks, data/CHECKSUMS.md Kang line) from the Linux machine.
+  - `492e0c5` (2026-12-22, Linux): notebook 03 results after the control-anchor fix (`7cf2cb0`).
 - This update (2026-12-22, Windows): full-run numbers in the reports and docs, bundle rebuilt at the newest commit on `main`.
 - `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), `tools/*` (except `tools/verify_env.py`), tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
 - Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (built with `HEAD --branches --tags` at the newest commit on `main`), `git bundle verify` OK (rebuilt after commit `f7008bb` and after the report/docs update of 2026-12-22).
@@ -342,7 +356,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
 
 ## 17. Evidence ledger
 
-- PASSED: environment build + verification; data download sizes + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch, GTX 1080 Ti); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, `saved: true`, caps active); notebook 03 full run (checkpoint load, effect-size table, 4 figures); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, 2.22 s/epoch, `saved: true`, metrics, figure).
+- PASSED: environment build + verification; data download sizes + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch, GTX 1080 Ti); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, `saved: true`, caps active); notebook 03 full run (checkpoint load, effect-size table, 4 figures); notebook 03 anchor-fix rerun (commit `492e0c5`); stats script rerun on Windows on the new tables; combo direction diagnosis (commit `c78c6e8`, inference only, 17 combos); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, 2.22 s/epoch, `saved: true`, metrics, figure).
 - UNVERIFIED: clean-environment run of the rewritten `scripts/setup_linux.sh`.
 - FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (broken, removed); `gdown --kang` on gdown 7.0.0 (`fuzzy` argument).
 - BLOCKED: none.

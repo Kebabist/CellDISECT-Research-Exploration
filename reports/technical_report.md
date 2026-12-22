@@ -151,22 +151,22 @@ Source: `results/tables/runs/full/notebook03_*.csv`, `notebook03_summary.json`, 
 |---|---|---|---|---|---|---|
 | seen single (8) | CellDISECT | 0.992 | 0.292 | 0.0045 | 0.955 | 0.543 |
 | | B0 control | 0.993 | NaN | 0.0030 | 0.831 | 0.000 |
-| | B1 mean delta | 0.993 | 0.380 | 0.0036 | 0.842 | 0.389 |
-| | B2 random delta | 0.984 | 0.247 | 0.0066 | 0.801 | 0.249 |
+| | B1 mean delta | 0.993 | 0.401 | 0.0037 | 0.840 | 0.383 |
+| | B2 random delta | 0.984 | 0.278 | 0.0067 | 0.801 | 0.262 |
 | seen combo (12) | CellDISECT | 0.984 | 0.500 | 0.0107 | 0.957 | 0.849 |
 | | B0 control | 0.973 | NaN | 0.0115 | 0.642 | 0.000 |
-| | B1 mean delta | 0.982 | 0.756 | 0.0061 | 0.752 | 0.826 |
-| | B2 random delta | 0.968 | 0.481 | 0.0108 | 0.713 | 0.529 |
-| | B3 additive | 0.994 | 0.915 | 0.0021 | 0.949 | 0.962 |
+| | B1 mean delta | 0.982 | 0.760 | 0.0059 | 0.755 | 0.821 |
+| | B2 random delta | 0.968 | 0.500 | 0.0107 | 0.714 | 0.547 |
+| | B3 additive | 0.994 | 0.921 | 0.0021 | 0.948 | 0.962 |
 | unseen single (5) | CellDISECT | 0.990 | 0.084 | 0.0065 | 0.974 | 0.444 |
 | | B0 control | 0.994 | NaN | 0.0029 | 0.924 | 0.000 |
-| | B1 mean delta | 0.996 | 0.749 | 0.0015 | 0.952 | 0.837 |
-| | B2 random delta | 0.988 | 0.439 | 0.0045 | 0.856 | 0.449 |
+| | B1 mean delta | 0.996 | 0.770 | 0.0014 | 0.952 | 0.838 |
+| | B2 random delta | 0.988 | 0.480 | 0.0044 | 0.857 | 0.474 |
 | unseen combo (5) | CellDISECT | 0.983 | 0.316 | 0.0123 | 0.922 | 0.789 |
 | | B0 control | 0.978 | NaN | 0.0106 | 0.781 | 0.000 |
-| | B1 mean delta | 0.986 | 0.777 | 0.0051 | 0.841 | 0.798 |
-| | B2 random delta | 0.972 | 0.385 | 0.0118 | 0.836 | 0.473 |
-| | B3 additive | 0.996 | 0.928 | 0.0018 | 0.989 | 0.982 |
+| | B1 mean delta | 0.987 | 0.782 | 0.0049 | 0.844 | 0.792 |
+| | B2 random delta | 0.972 | 0.404 | 0.0116 | 0.839 | 0.478 |
+| | B3 additive | 0.995 | 0.933 | 0.0016 | 0.989 | 0.983 |
 
 B0 `pearson_delta` is NaN because the predicted delta is constant zero (no correlation). B3 has no rows for single-gene perturbations (definition).
 
@@ -178,26 +178,26 @@ B3 audit note: B3 uses only training single-gene deltas, so no evaluation or hol
 |---|---|---|---|---|
 | B0 control | 30 | not comparable (B0 NaN) | 28/30 (93%) | 9/30 (30%) |
 | B1 mean delta | 30 | 6/30 (20%) | 16/30 (53%) | 4/30 (13%) |
-| B2 random delta (mean of 5) | 30 | 14/30 (47%) | 23/30 (77%) | 13/30 (43%) |
+| B2 random delta (mean of 5) | 30 | 13/30 (43%) | 22/30 (73%) | 13/30 (43%) |
 | B3 additive (combos only) | 17 | 0/17 (0%) | 1/17 (6%) | 0/17 (0%) |
 
 ### 9.3 Effect size (ratio of predicted delta norm to true delta norm; 1 = correct size)
 
 | Group | CellDISECT | B1 mean delta | B3 additive |
 |---|---|---|---|
-| seen single | 1.269 | 1.051 | - |
-| seen combo | 0.932 | 0.549 | 1.053 |
-| unseen single | 1.290 | 1.081 | - |
-| unseen combo | 0.786 | 0.523 | 0.817 |
+| seen single | 1.269 | 1.109 | - |
+| seen combo | 0.932 | 0.580 | 1.102 |
+| unseen single | 1.290 | 1.140 | - |
+| unseen combo | 0.786 | 0.552 | 0.867 |
 
-CellDISECT predicts delta magnitudes in the right range (0.79-1.29 of the true norm). B1 shrinks combination effects to about half (0.52-0.55). The model inflates single-gene effects (1.27-1.29), where its direction accuracy is also low (`pearson_delta` 0.29 seen, 0.08 unseen).
+CellDISECT predicts delta magnitudes in the right range (0.79-1.29 of the true norm). B1 shrinks combination effects (0.55-0.58). The model inflates single-gene effects (1.27-1.29), where its direction accuracy is also low (`pearson_delta` 0.29 seen, 0.08 unseen).
 
 ### 9.4 Failure analysis (source: `notebook03_failure_analysis.csv`)
 
 - Worst model `pearson_delta`: STIL (-0.223, seen single; `top20_de_cosine` -0.725), ARRDC3 (-0.176, unseen single), BCORL1 (-0.101, seen single), FOXO4 (-0.086, unseen single), FOXF1 (-0.012, seen single), FOXL2 (0.036, unseen single), LHX1+ELMSAN1 (0.048, unseen combo).
 - Single-gene perturbations dominate the failures: in the seen single group the model beats B1 on only 3 of 8 perturbations (MAP2K3, KLF1, TBX3) and loses to B1 in the other 5. In the unseen single group it loses to B1 on all 5.
 - On combinations, CellDISECT beats B1 on `pearson_delta` in only 2 of 12 seen combos (DUSP9+KLF1, MAP2K6+SPI1) and 1 of 5 unseen combos (MAP2K6+IKZF3, 0.723 vs 0.658). It loses to B3 on `pearson_delta` and `mse` in all 17 combos, and on `top20_de_cosine` in 16 of 17.
-- CellDISECT has the best `top20_de_pearson` of the non-additive methods on seen combos (0.957) and unseen singles (0.974), and the best `top20_de_cosine` of the non-additive methods in both seen groups (0.849 seen combo vs 0.826 for B1; 0.543 seen single vs 0.389 for B1). B3 is higher still on combos (0.962 and 0.982). No causal claim is made from this table.
+- CellDISECT has the best `top20_de_pearson` of the non-additive methods on seen combos (0.957) and unseen singles (0.974), and the best `top20_de_cosine` of the non-additive methods in both seen groups (0.849 seen combo vs 0.821 for B1; 0.543 seen single vs 0.383 for B1). B3 is higher still on combos (0.962 and 0.983). No causal claim is made from this table.
 
 ### 9.5 Why CellDISECT loses to the additive baseline B3 on combinations
 
@@ -205,15 +205,52 @@ Source: `notebook03_combined_per_perturbation.csv`, `notebook03_effect_size.csv`
 
 | Combo group | n | CellDISECT `pearson_delta` | B3 `pearson_delta` | CellDISECT `mse` | B3 `mse` | CellDISECT `top20_de_cosine` | B3 `top20_de_cosine` |
 |---|---|---|---|---|---|---|---|
-| seen combo | 12 | 0.500 | 0.915 | 0.0107 | 0.0021 | 0.849 | 0.962 |
-| unseen combo | 5 | 0.316 | 0.928 | 0.0123 | 0.0018 | 0.789 | 0.982 |
+| seen combo | 12 | 0.500 | 0.921 | 0.0107 | 0.0021 | 0.849 | 0.962 |
+| unseen combo | 5 | 0.316 | 0.933 | 0.0123 | 0.0016 | 0.789 | 0.983 |
 
-- Both combo types fail: CellDISECT wins 0/17 on `pearson_delta`, 0/17 on `mse`, 1/17 on `top20_de_cosine` (`PTPN12+UBASH3A`, 0.930 vs 0.822). Unseen combos lose by more than seen combos (mean `pearson_delta` gap -0.612 vs -0.416).
-- The per-combo ranges do not overlap. B3 `pearson_delta` 0.815-0.974 vs CellDISECT 0.048-0.792 (best combo `DUSP9+KLF1`, 0.792 vs 0.952). B3 `mse` 0.0006-0.0046 vs CellDISECT 0.0043-0.0224 (1.8 to 13.3 times higher per combo).
-- Worst combos: `LHX1+ELMSAN1` (unseen) 0.048 vs 0.915; `PLK4+STIL` (seen, 66 true cells, the smallest cell count of the 30 perturbations) 0.089 vs 0.863; `FOXA3+FOXL2` 0.245 vs 0.920; `FOXA1+FOXL2` 0.266 vs 0.910; `FEV+ISL2` 0.296 vs 0.925. Four of the five unseen combos are below 0.30; `MAP2K6+IKZF3` is the best unseen combo (0.723 vs 0.970).
+- Both combo types fail: CellDISECT wins 0/17 on `pearson_delta`, 0/17 on `mse`, 1/17 on `top20_de_cosine` (`PTPN12+UBASH3A`, 0.930 vs 0.826). Unseen combos lose by more than seen combos (mean `pearson_delta` gap -0.617 vs -0.422).
+- The per-combo ranges do not overlap. B3 `pearson_delta` 0.813-0.977 vs CellDISECT 0.048-0.792 (best combo `DUSP9+KLF1`, 0.792 vs 0.955). B3 `mse` 0.0006-0.0041 vs CellDISECT 0.0043-0.0224 (1.6 to 13.6 times higher per combo).
+- Worst combos: `LHX1+ELMSAN1` (unseen) 0.048 vs 0.931; `PLK4+STIL` (seen, 66 true cells, the smallest cell count of the 30 perturbations) 0.089 vs 0.872; `FOXA3+FOXL2` 0.245 vs 0.921; `FOXA1+FOXL2` 0.266 vs 0.914; `FEV+ISL2` 0.296 vs 0.931. Four of the five unseen combos are below 0.30; `MAP2K6+IKZF3` is the best unseen combo (0.723 vs 0.966).
 - The model is also close to B1 on combos: it beats B1 on `pearson_delta` in only 3/17 combos (`DUSP9+KLF1`, `MAP2K6+SPI1`, `MAP2K6+IKZF3`).
-- Effect-size overstatement does not explain the loss. CellDISECT understates combinations (ratio below 1 in 12/17: 7/12 seen, 5/5 unseen; group means 0.932 seen and 0.786 unseen vs B3 1.053 and 0.817). Size accuracy is similar: closer to 1 in 9/17 combos for CellDISECT and 8/17 for B3; mean distance from 1 is 0.197 vs 0.212. In the five worst combos the ratios are close (`LHX1+ELMSAN1` 0.888 vs 0.830; `FOXA1+FOXL2` 0.796 vs 0.789). The size gap has no monotone relation with the `pearson_delta` gap (Spearman -0.088). The loss is in direction.
-- One size pattern remains: the model shrinks the largest combinations most (Spearman of true delta norm with model ratio -0.801; B3 -0.385). Combos with ratio below 0.9 have mean true norm 8.1 vs 6.0. Examples: `CEBPE+SPI1` true norm 12.24, model ratio 0.581 (B3 1.081); `FOSB+CEBPB` 10.77, 0.709 (B3 0.864); `FOXA3+FOXL2` 9.07, 0.609 (B3 0.722). This shrinking can explain part of the MSE gap, not the `pearson_delta` gap. These are associations from one split (17 combos); no causal claim.
+- Effect-size overstatement does not explain the loss. CellDISECT understates combinations (ratio below 1 in 12/17: 7/12 seen, 5/5 unseen; group means 0.932 seen and 0.786 unseen vs B3 1.102 and 0.867). Size accuracy is similar: closer to 1 in 7/17 combos for CellDISECT and 10/17 for B3; mean distance from 1 is 0.197 vs 0.214. In the worst combos the ratios are close (`LHX1+ELMSAN1` 0.888 vs 0.890; `FOXA1+FOXL2` 0.796 vs 0.852). The size gap has no monotone relation with the `pearson_delta` gap (Spearman -0.049). The loss is in direction.
+- One size pattern remains: the model shrinks the largest combinations most (Spearman of true delta norm with model ratio -0.801; B3 -0.466). Combos with ratio below 0.9 have mean true norm 8.1 vs 6.0. Examples: `CEBPE+SPI1` true norm 12.24, model ratio 0.581 (B3 1.103); `FOSB+CEBPB` 10.77, 0.709 (B3 0.884); `FOXA3+FOXL2` 9.07, 0.609 (B3 0.767). This shrinking can explain part of the MSE gap, not the `pearson_delta` gap. These are associations from one split (17 combos); no causal claim.
+
+### 9.5b Combo direction diagnosis (inference only, no new training)
+
+Source: `scripts/diagnose_combo_direction.py` on the saved full-run checkpoint `checkpoints/full/notebook02_norman/model.pt` (Linux only); commit `c78c6e8`. Outputs: `results/tables/runs/full/combo_direction_diagnosis.csv` (17 combos), `combo_direction_diagnosis_top_genes.csv` (25 genes), `combo_direction_diagnosis_summary.json`. Inference only: no training, no checkpoint change. It re-predicts each combo and its two component singles, then compares directions. Consistency check: `max_abs_diff_pd_B3_vs_committed` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096 (small inference-sampling residual).
+
+Group means:
+
+| Group | n | `pearson_delta` model | `pearson_delta` B3 | cosine model-true | cosine B3-true | top-20 cosine model | top-20 cosine B3 | top-20 overlap model | top-20 overlap B3 |
+|---|---|---|---|---|---|---|---|---|---|
+| seen combo | 12 | 0.500 | 0.921 | 0.446 | 0.922 | 0.848 | 0.963 | 5.1 | 13.1 |
+| unseen combo | 5 | 0.314 | 0.933 | 0.252 | 0.934 | 0.790 | 0.983 | 3.8 | 14.0 |
+| all combo | 17 | 0.445 | 0.925 | 0.389 | 0.926 | 0.831 | 0.968 | 4.7 | 13.4 |
+
+Model vs its own additive combination of singles:
+
+| Group | n | cosine (model vs model_a + model_b) | relative norm (model / sum) | cosine (model vs mean training single) | model beats own-additive on `pearson_delta` |
+|---|---|---|---|---|---|
+| seen combo | 12 | 0.930 | 0.445 | 0.139 | 12/12 |
+| unseen combo | 5 | 0.957 | 0.437 | 0.104 | 5/5 |
+| all combo | 17 | 0.938 | 0.442 | 0.129 | 17/17 |
+
+Pairwise cosine between the 17 combo delta vectors: model 0.642, B3 0.592, true 0.584.
+
+Gene-level direction errors (top-20 DE genes by ground truth):
+
+- Per combo, the model misses about 15 of the 20 true top-20 genes and puts about 15 false-positive genes in its top-20 (overlap about 5 of 20). Mean wrong-sign count among the true top-20: 0.75 seen, 1.2 unseen.
+- Top genes by squared error: `ENSG00000261758` (sse 17.50, false positive in all 17 combos, never a true top-20 gene); `ENSG00000101200` (14.96, 5 false positives); `ENSG00000197061` (14.22, true top-20 in 14 combos, wrong sign in 8 of them); `ENSG00000259687` (12.12, 16 false positives); `ENSG00000130656` (10.67, true top-20 in 8, 4 false positives, 1 wrong sign).
+- False-positive genes are mostly genes never in the true top-20 of any combo but in the model top-20 in 10 or more combos (`ENSG00000261758`, `ENSG00000259687`, `ENSG00000101353`, `ENSG00000261519`, `ENSG00000232677`, `ENSG00000157150`, `ENSG00000108821`).
+- Wrong-sign errors are concentrated in `ENSG00000197061` (8 wrong signs in 14 true top-20 appearances); 7 other genes have one wrong sign each.
+
+Conclusions:
+
+1. The combo loss is a direction problem, not a size problem: combo deltas are far from the true direction even though effect sizes are close (section 9.5). The diagnosis confirms this at gene level (about 15 of 20 true top-20 missed per combo).
+2. The model does not simply average its own single-gene predictions in magnitude: direction is similar (cosine 0.94) but magnitude is about 0.44 of the additive sum. Even so, the direct combo prediction beats the additive of its own singles on `pearson_delta` in all 17 combos.
+3. The model is not close to the mean training single delta (cosine 0.13), so it uses gene-specific information; it just does not combine the two genes' effects in a way that matches the measured combo.
+4. The model's combo predictions are more similar to each other than the true combos are (pairwise cosine 0.64 vs 0.58), which suggests a shared component or low diversity in the predicted combo directions.
+5. The false-positive and wrong-sign gene lists are reproducible targets for a follow-up (for example, checking whether these genes are housekeeping or highly expressed genes the model over-predicts in every combo).
 
 ### 9.6 Uncertainty: bootstrap intervals and paired tests
 
@@ -225,12 +262,12 @@ Win counts (bootstrap 95% CI; Wilson 95% CI in brackets because the bootstrap in
 |---|---|---|---|---|---|---|---|
 | B0 control | 30 | `top20_de_cosine` | 28/30 | 83.3-100.0% | 78.7-98.2% | 8.7e-07 | 1.3e-07 |
 | B0 control | 30 | `mse` | 9/30 | 13.3-46.7% | 16.7-47.9% | 0.043 | 0.055 |
-| B1 mean delta | 30 | `pearson_delta` | 6/30 | 6.7-33.3% | 9.5-37.3% | 0.0014 | 0.00046 |
-| B1 mean delta | 30 | `top20_de_cosine` | 16/30 | 36.7-70.0% | 36.1-69.8% | 0.86 | 0.89 |
-| B1 mean delta | 30 | `mse` | 4/30 | 3.3-26.7% | 5.3-29.7% | 6.0e-05 | 2.4e-05 |
-| B2 random delta | 30 | `pearson_delta` | 14/30 | 30.0-63.3% | 30.2-63.9% | 0.86 | 0.48 |
-| B2 random delta | 30 | `top20_de_cosine` | 23/30 | 60.0-90.0% | 59.1-88.2% | 0.0052 | 0.0040 |
-| B2 random delta | 30 | `mse` | 13/30 | 26.7-60.0% | 27.4-60.8% | 0.58 | 0.82 |
+| B1 mean delta | 30 | `pearson_delta` | 6/30 | 6.7-33.3% | 9.5-37.3% | 0.0014 | 0.00038 |
+| B1 mean delta | 30 | `top20_de_cosine` | 16/30 | 36.7-70.0% | 36.1-69.8% | 0.86 | 0.92 |
+| B1 mean delta | 30 | `mse` | 4/30 | 3.3-26.7% | 5.3-29.7% | 6.0e-05 | 3.0e-05 |
+| B2 random delta | 30 | `pearson_delta` | 13/30 | 26.7-60.0% | 27.4-60.8% | 0.58 | 0.34 |
+| B2 random delta | 30 | `top20_de_cosine` | 22/30 | 56.7-86.7% | 55.6-85.8% | 0.016 | 0.0076 |
+| B2 random delta | 30 | `mse` | 13/30 | 26.7-60.0% | 27.4-60.8% | 0.58 | 0.78 |
 | B3 additive | 17 | `pearson_delta` | 0/17 | 0.0-0.0% | 0.0-18.4% | 1.5e-05 | 1.5e-05 |
 | B3 additive | 17 | `top20_de_cosine` | 1/17 | 0.0-17.6% | 1.0-27.0% | 0.00027 | 0.00029 |
 | B3 additive | 17 | `mse` | 0/17 | 0.0-0.0% | 0.0-18.4% | 1.5e-05 | 1.5e-05 |
@@ -241,36 +278,36 @@ Model vs B3 gaps on combos (paired difference model minus B3; negative `pearson_
 
 | Group | n | Metric | Mean gap (bootstrap 95% CI) | Wilcoxon p | Model worse / better |
 |---|---|---|---|---|---|
-| seen combo | 12 | `pearson_delta` | -0.4158 (-0.4991 to -0.3422) | 0.00049 | 12 / 0 |
-| seen combo | 12 | `mse` | +0.0086 (+0.0061 to +0.0116) | 0.00049 | 12 / 0 |
-| seen combo | 12 | `top20_de_cosine` | -0.1122 (-0.1779 to -0.0499) | 0.0068 | 11 / 1 |
-| unseen combo | 5 | `pearson_delta` | -0.6124 (-0.7746 to -0.4093) | 0.0625 | 5 / 0 |
-| unseen combo | 5 | `mse` | +0.0106 (+0.0070 to +0.0140) | 0.0625 | 5 / 0 |
-| unseen combo | 5 | `top20_de_cosine` | -0.1925 (-0.3431 to -0.0767) | 0.0625 | 5 / 0 |
-| all combos | 17 | `pearson_delta` | -0.4736 (-0.5606 to -0.3908) | 1.5e-05 | 17 / 0 |
-| all combos | 17 | `mse` | +0.0092 (+0.0070 to +0.0116) | 1.5e-05 | 17 / 0 |
-| all combos | 17 | `top20_de_cosine` | -0.1358 (-0.1999 to -0.0762) | 0.00029 | 16 / 1 |
+| seen combo | 12 | `pearson_delta` | -0.4217 (-0.5060 to -0.3470) | 0.00049 | 12 / 0 |
+| seen combo | 12 | `mse` | +0.0087 (+0.0061 to +0.0117) | 0.00049 | 12 / 0 |
+| seen combo | 12 | `top20_de_cosine` | -0.1130 (-0.1794 to -0.0508) | 0.0068 | 11 / 1 |
+| unseen combo | 5 | `pearson_delta` | -0.6172 (-0.7868 to -0.4083) | 0.0625 | 5 / 0 |
+| unseen combo | 5 | `mse` | +0.0108 (+0.0070 to +0.0143) | 0.0625 | 5 / 0 |
+| unseen combo | 5 | `top20_de_cosine` | -0.1935 (-0.3486 to -0.0754) | 0.0625 | 5 / 0 |
+| all combos | 17 | `pearson_delta` | -0.4792 (-0.5673 to -0.3956) | 1.5e-05 | 17 / 0 |
+| all combos | 17 | `mse` | +0.0093 (+0.0071 to +0.0117) | 1.5e-05 | 17 / 0 |
+| all combos | 17 | `top20_de_cosine` | -0.1367 (-0.2023 to -0.0761) | 0.00029 | 16 / 1 |
 
 Combo Spearman correlations (bootstrap 95% CI; two-sided permutation p):
 
 | x | y | n | rho | Bootstrap 95% CI | Permutation p |
 |---|---|---|---|---|---|
-| `pearson_delta` gap (model - B3) | effect-size ratio gap (model - B3) | 17 | -0.088 | -0.663 to 0.404 | 0.74 |
+| `pearson_delta` gap (model - B3) | effect-size ratio gap (model - B3) | 17 | -0.049 | -0.667 to 0.443 | 0.85 |
 | true delta norm | model delta-norm ratio | 17 | -0.801 | -0.943 to -0.445 | 0.0006 |
-| true delta norm | B3 delta-norm ratio | 17 | -0.385 | -0.727 to 0.135 | 0.13 |
+| true delta norm | B3 delta-norm ratio | 17 | -0.466 | -0.777 to 0.037 | 0.062 |
 
 - The model-vs-B3 deficit is clear overall and in seen combos; unseen combos go the same way in 5/5 but n=5 gives a floor of 0.0625 for the two-sided Wilcoxon p.
-- Win-rate intervals exclude 50% for B0 `top20_de_cosine` (83-100%), B2 `top20_de_cosine` (60-90%), B1 `pearson_delta` (7-33%) and `mse` (3-27%), and B3 `pearson_delta`/`mse` (Wilson upper 18.4%). They include 50% for B1 `top20_de_cosine` (37-70%) and B2 `pearson_delta`/`mse`.
-- No clear relation between the size gap and the `pearson_delta` gap (rho -0.09, p=0.74); the model's shrinking with true delta norm is supported (rho -0.80, p=0.0006); the B3 trend is not clear (rho -0.38, p=0.13).
+- Win-rate intervals exclude 50% for B0 `top20_de_cosine` (83-100%), B2 `top20_de_cosine` (57-87%), B1 `pearson_delta` (7-33%) and `mse` (3-27%), and B3 `pearson_delta`/`mse` (Wilson upper 18.4%). They include 50% for B1 `top20_de_cosine` (37-70%) and B2 `pearson_delta`/`mse`.
+- No clear relation between the size gap and the `pearson_delta` gap (rho -0.05, p=0.85); the model's shrinking with true delta norm is supported (rho -0.80, p=0.0006); the B3 trend is not clear (rho -0.47, p=0.062).
 
 ### 9.7 Answer to the research question
 
-1. **CellDISECT beats the no-change baseline clearly on the direction of the top-20 DE genes** (28/30, 93% on `top20_de_cosine`; `mse` in 9/30) and beats the random-delta baseline on `top20_de_cosine` in 23/30 (77%) and on `pearson_delta` in 14/30 (47%).
-2. **But it does not beat the simple mean-delta baseline B1 overall.** CellDISECT wins on `pearson_delta` in 6/30 (20%), on `mse` in 4/30 (13%), and on `top20_de_cosine` in 16/30 (53%). B1 has higher `pearson_delta` and lower `mse` in all four groups except the top-20 DE direction on seen combos.
-3. **The additive single-gene baseline B3 is strong on combinations.** CellDISECT loses to B3 on `pearson_delta` and `mse` in 17/17 combos, and on `top20_de_cosine` in 16/17; B3's `top20_de_cosine` is 0.962 (seen combos) and 0.982 (unseen combos) against 0.849 and 0.789 for CellDISECT.
+1. **CellDISECT beats the no-change baseline clearly on the direction of the top-20 DE genes** (28/30, 93% on `top20_de_cosine`; `mse` in 9/30) and beats the random-delta baseline on `top20_de_cosine` in 22/30 (73%) and on `pearson_delta` in 13/30 (43%).
+2. **But it does not beat the simple mean-delta baseline B1 overall.** CellDISECT wins on `pearson_delta` in 6/30 (20%), on `mse` in 4/30 (13%), and on `top20_de_cosine` in 16/30 (53%). B1 has higher `pearson_delta` and lower `mse` in all four groups; on `top20_de_cosine` the model leads B1 in the two seen groups (0.849 vs 0.821 seen combo; 0.543 vs 0.383 seen single).
+3. **The additive single-gene baseline B3 is strong on combinations.** CellDISECT loses to B3 on `pearson_delta` and `mse` in 17/17 combos, and on `top20_de_cosine` in 16/17; B3's `top20_de_cosine` is 0.962 (seen combos) and 0.983 (unseen combos) against 0.849 and 0.789 for CellDISECT.
 4. **Performance falls from seen to unseen perturbations and from combinations to single genes**: `pearson_delta` 0.416 seen vs 0.200 unseen; unseen single-gene perturbations are the weakest group (0.084; 0/5 wins against B1).
 5. **`pearson_mean` is high for every method (0.97-0.99)** and cannot separate CellDISECT from a no-change baseline. The visible weaknesses appear only on delta-based metrics (`pearson_delta`, `mse`, `top20_de_cosine`).
-6. **Effect sizes** are close to correct for CellDISECT (0.79-1.29) but inflated for single genes; B1 shrinks combination effects to about half.
+6. **Effect sizes** are close to correct for CellDISECT (0.79-1.29) but inflated for single genes; B1 shrinks combination effects (0.55-0.58).
 
 ## 10. Full-run results — notebook 01 (Kang PBMC counterfactual tutorial)
 
@@ -292,14 +329,15 @@ Source: `results/tables/runs/full/notebook01_kang_metrics.csv`, `notebook01_trai
 
 ## 11. Pending work
 
-No pending work for the main question. Optional follow-ups, not done:
+After the anchor-fix rerun (commit `492e0c5`, notebook 03 re-run on tag `full`) and the combo direction diagnosis (commit `c78c6e8`), no inference experiment remains. `scripts/stats_uncertainty.py` was re-run on Windows on the new tables (PASSED) and the numbers in the reports are updated. No training is needed; the full training runs stay valid. Optional follow-ups, not done:
 
 1. Short capped pilot run with the new resource caps on Linux is no longer needed: the full run recorded the caps and ran without a problem.
 2. Optional extra checks: more random splits, more seen perturbations, B1/B3 baselines for Kang, and a second cell line (outside the current time budget).
+3. Gene-level follow-up on the false-positive and wrong-sign genes from the combo direction diagnosis (for example, whether they are housekeeping or highly expressed genes the model over-predicts in every combo).
 
 ## 12. Evidence ledger
 
-- PASSED: environment build + verification on Windows; data downloads + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; smoke run (notebook 02 + 03); baseline code review fixes; metric cross-check vs official; B0 NaN `pearson_delta`; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, `saved: true`, caps active); notebook 03 full run (checkpoint load + effect-size table + 4 figures); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, `saved: true`, metrics + figure).
+- PASSED: environment build + verification on Windows; data downloads + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; smoke run (notebook 02 + 03); baseline code review fixes; metric cross-check vs official; B0 NaN `pearson_delta`; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, `saved: true`, caps active); notebook 03 full run (checkpoint load + effect-size table + 4 figures); notebook 03 anchor-fix rerun (`492e0c5`); stats script rerun on Windows on the new tables; combo direction diagnosis (`c78c6e8`, inference only, 17 combos); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, `saved: true`, metrics + figure).
 - FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (removed); `gdown --kang` on gdown 7.0.0 (`fuzzy` argument).
 - UNVERIFIED: rerun of the rewritten `scripts/setup_linux.sh` from a clean environment (the full run used the already-working env).
 - BLOCKED: none.
