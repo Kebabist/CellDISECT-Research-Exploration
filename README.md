@@ -117,16 +117,18 @@ Every claim in the reports carries one label: **PASSED** (seen in our own run), 
 - Linux pilot passed (modified pilot, 10 epochs, 79.8 s, 7.98 s/epoch on a GTX 1080 Ti); 18 tests passed.
 - Linux full run passed (tag `full`, max 1000 epochs with early stopping, resource caps active: `gpu_memory_fraction: 0.5`, `jax_platform: "cpu"`):
   - Notebook 02 (Norman): early stop at epoch 570, 4,579.95 s (1 h 16 min 20 s), 8.03 s/epoch, `saved: true`.
-  - Notebook 03: loaded the saved checkpoint; all tables and 4 figures; `notebook03_effect_size.csv` present.
+  - Notebook 03: loaded the saved checkpoint; all tables and 4 figures; `notebook03_effect_size.csv` present. Re-run after the control-anchor fix (`492e0c5`); `scripts/stats_uncertainty.py` re-run on the new tables.
+- Combo direction diagnosis: ran on Linux, pushed as `c78c6e8`; gene-level direction errors, top wrong genes and model-vs-sum-of-own-singles metrics in `results/tables/runs/full/combo_direction_diagnosis*.csv` and `*_summary.json`.
   - Notebook 01 (Kang): early stop at epoch 390, 865.11 s (14 min 25 s), 2.22 s/epoch, `saved: true`.
 - Results are committed under `results/tables/runs/full/`, `results/figures/runs/full/` and in the executed notebooks.
 
 ### Key results (full run, our own runs; not a reproduction of the paper)
 
-- CellDISECT (notebook 02, 30 perturbations) beats the no-change baseline B0 on the top-20 DE direction in 28/30 perturbations (93%) and beats the random-delta baseline B2 on that metric in 23/30 (77%).
+- CellDISECT (notebook 02, 30 perturbations) beats the no-change baseline B0 on the top-20 DE direction in 28/30 perturbations (93%) and beats the random-delta baseline B2 on that metric in 22/30 (73%).
 - Seen vs unseen: `pearson_delta` 0.416 vs 0.200; `top20_de_cosine` 0.727 vs 0.616. Unseen single-gene perturbations are the weakest group (`pearson_delta` 0.084, `top20_de_cosine` 0.444).
 - CellDISECT does not beat the mean-delta baseline B1 overall: wins on `pearson_delta` 6/30 (20%), `mse` 4/30 (13%), `top20_de_cosine` 16/30 (53%).
 - The additive single-gene baseline B3 is stronger on combinations: CellDISECT wins on `pearson_delta` 0/17, `mse` 0/17, `top20_de_cosine` 1/17 (6%). B3 uses only training single-gene deltas (no leakage); if a combo has a single gene without a measured training single delta, B3 uses the mean training single delta for that gene.
+- Combo direction diagnosis (inference only): the model's combo predictions are far from the true combo direction (cosine 0.39 vs 0.93 for B3) and overlap only about 5 of the 20 true top-20 DE genes. Systematic false-positive genes appear in the model top-20 in all 17 combos, and one gene (ENSG00000197061) has the wrong sign in 8 of 14 combos where it is a true top-20 DE gene. The model is not a simple average of its own single-gene predictions in magnitude (relative norm about 0.44 of the additive sum) and its combo predictions are more similar to each other than the true combos are (pairwise cosine 0.64 vs 0.58).
 - `pearson_mean` is high for every method (0.97-0.99), including B0; it cannot separate a model from a no-change baseline. B0 `pearson_delta` is NaN (zero delta).
 - Kang (notebook 01): CellDISECT all-gene pearson 0.9286, delta pearson 0.8268; top-20 DE pearson 0.7904, delta pearson 0.8934; B0 control 0.7539 and -0.2106.
 - On this laptop `model.save()` fails with MemoryError (scvi `save()` pickles the full GenePT dict; 0.88 GB pickle, checkpoint about 0.9 GB). Use `CELLDISECT_SAVE_MODEL=0` for smoke runs. Save and load passed on Linux.
