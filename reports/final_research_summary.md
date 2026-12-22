@@ -172,6 +172,57 @@ Source: `notebook03_combined_per_perturbation.csv`, `notebook03_effect_size.csv`
 - Examples: `CEBPE+SPI1` true norm 12.24, model ratio 0.581 (B3 1.081), `pearson_delta` 0.558 vs 0.960; `FOSB+CEBPB` 10.77, 0.709 (B3 0.864); `FOXA3+FOXL2` 9.07, 0.609 (B3 0.722); `CBL+UBASH3B` 8.41, 0.786 (B3 0.713).
 - This shrinking can explain part of the MSE gap, but not the `pearson_delta` gap. These are associations from one split (17 combos); the tables show no causal mechanism.
 
+## 8c. Uncertainty: bootstrap intervals and paired tests
+
+Source: `scripts/stats_uncertainty.py` on the existing full-run tables only (no new training or inference). Outputs: `results/tables/runs/full/notebook03_stats_win_counts.csv`, `notebook03_stats_model_vs_baseline_gaps.csv` (all baselines), `notebook03_stats_model_vs_b3_gaps.csv`, `notebook03_stats_combo_correlations.csv`. Methods note: `docs/statistical_methods.md`. The resampling unit is the perturbation. Intervals are 95% percentile bootstrap intervals (10,000 resamples, seed 0). Tests are two-sided: exact sign test for win/loss counts, Wilcoxon signed-rank for paired metric differences, and a permutation test (10,000 permutations) for Spearman correlations. No multiple-comparison correction. The evaluated perturbations are a fixed set, not a random sample, so these intervals and p-values describe this set; treat them as descriptive.
+
+Win counts (win rate = wins / compared, as in section 8; bootstrap 95% CI; Wilson 95% CI, used because the bootstrap interval is degenerate at 0% and 100%):
+
+| Baseline | n | Metric | Wins/n | Win rate (bootstrap 95% CI) | Wilson 95% CI | Sign-test p | Wilcoxon p |
+|---|---|---|---|---|---|---|---|
+| B0 control | 30 | `top20_de_cosine` | 28/30 | 93.3% (83.3-100.0) | 78.7-98.2% | 8.7e-07 | 1.3e-07 |
+| B0 control | 30 | `mse` | 9/30 | 30.0% (13.3-46.7) | 16.7-47.9% | 0.043 | 0.055 |
+| B1 mean delta | 30 | `pearson_delta` | 6/30 | 20.0% (6.7-33.3) | 9.5-37.3% | 0.0014 | 0.00046 |
+| B1 mean delta | 30 | `top20_de_cosine` | 16/30 | 53.3% (36.7-70.0) | 36.1-69.8% | 0.86 | 0.89 |
+| B1 mean delta | 30 | `mse` | 4/30 | 13.3% (3.3-26.7) | 5.3-29.7% | 6.0e-05 | 2.4e-05 |
+| B2 random delta | 30 | `pearson_delta` | 14/30 | 46.7% (30.0-63.3) | 30.2-63.9% | 0.86 | 0.48 |
+| B2 random delta | 30 | `top20_de_cosine` | 23/30 | 76.7% (60.0-90.0) | 59.1-88.2% | 0.0052 | 0.0040 |
+| B2 random delta | 30 | `mse` | 13/30 | 43.3% (26.7-60.0) | 27.4-60.8% | 0.58 | 0.82 |
+| B3 additive | 17 | `pearson_delta` | 0/17 | 0.0% (0.0-0.0) | 0.0-18.4% | 1.5e-05 | 1.5e-05 |
+| B3 additive | 17 | `top20_de_cosine` | 1/17 | 5.9% (0.0-17.6) | 1.0-27.0% | 0.00027 | 0.00029 |
+| B3 additive | 17 | `mse` | 0/17 | 0.0% (0.0-0.0) | 0.0-18.4% | 1.5e-05 | 1.5e-05 |
+
+There are no ties. B0 `pearson_delta` has no rows (all baseline values NaN).
+
+Model vs B3 gaps on combos (paired difference model minus B3; negative `pearson_delta` and cosine gaps mean the model is worse, positive `mse` gap means the model is worse):
+
+| Group | n | Metric | Mean gap (bootstrap 95% CI) | Wilcoxon p | Model worse / better |
+|---|---|---|---|---|---|
+| seen combo | 12 | `pearson_delta` | -0.4158 (-0.4991 to -0.3422) | 0.00049 | 12 / 0 |
+| seen combo | 12 | `mse` | +0.0086 (+0.0061 to +0.0116) | 0.00049 | 12 / 0 |
+| seen combo | 12 | `top20_de_cosine` | -0.1122 (-0.1779 to -0.0499) | 0.0068 | 11 / 1 |
+| unseen combo | 5 | `pearson_delta` | -0.6124 (-0.7746 to -0.4093) | 0.0625 | 5 / 0 |
+| unseen combo | 5 | `mse` | +0.0106 (+0.0070 to +0.0140) | 0.0625 | 5 / 0 |
+| unseen combo | 5 | `top20_de_cosine` | -0.1925 (-0.3431 to -0.0767) | 0.0625 | 5 / 0 |
+| all combos | 17 | `pearson_delta` | -0.4736 (-0.5606 to -0.3908) | 1.5e-05 | 17 / 0 |
+| all combos | 17 | `mse` | +0.0092 (+0.0070 to +0.0116) | 1.5e-05 | 17 / 0 |
+| all combos | 17 | `top20_de_cosine` | -0.1358 (-0.1999 to -0.0762) | 0.00029 | 16 / 1 |
+
+Combo Spearman correlations (bootstrap 95% CI; two-sided permutation p):
+
+| x | y | n | Spearman rho | Bootstrap 95% CI | Permutation p |
+|---|---|---|---|---|---|
+| `pearson_delta` gap (model - B3) | effect-size ratio gap (model - B3) | 17 | -0.088 | -0.663 to 0.404 | 0.74 |
+| true delta norm | model delta-norm ratio | 17 | -0.801 | -0.943 to -0.445 | 0.0006 |
+| true delta norm | B3 delta-norm ratio | 17 | -0.385 | -0.727 to 0.135 | 0.13 |
+
+What the intervals add:
+
+- The model-vs-B3 loss is clear overall and in seen combos. In unseen combos all 5 differences go the same way, but with n=5 the smallest possible two-sided Wilcoxon p is 0.0625.
+- Win-rate intervals exclude 50% where the claim is clear: model above the no-change baseline on `top20_de_cosine` (93%, CI 83-100%), above random delta on `top20_de_cosine` (77%, CI 60-90%), and below B1 on `pearson_delta` (20%, CI 7-33%) and `mse` (13%, CI 3-27%). Against B1 on `top20_de_cosine` (53%, CI 37-70%) and against B2 on `pearson_delta` (47%) and `mse` (43%) the interval includes 50%.
+- The 0/17 win rate vs B3 has a bootstrap interval of 0-0% (every resample has no win). The Wilson interval gives the non-degenerate bound: at most 18.4% at the 95% level on this set.
+- The size gap and the `pearson_delta` gap are not related in a clear way (rho -0.09, CI -0.66 to 0.40, p=0.74). The stronger shrinking of larger combos by the model is supported (rho -0.80, CI -0.94 to -0.44, p=0.0006); the B3 trend is weaker and uncertain (rho -0.38, CI -0.73 to 0.14, p=0.13).
+
 ## 9. Limitations
 
 See `docs/limitations.md`: small unseen groups (n=5), one split seed, 20 seen perturbations only, one cell line for the main analysis, variable cells per perturbation, oracle top-20 DE selection, magnitude-insensitive correlation metrics, additive embeddings for combinations, sparse-load adaptation, Windows memory/save limitation, Kang deviations (from-scratch training, top-20 by true delta instead of Wilcoxon, B0 only, one split and one comparison), preprint status.

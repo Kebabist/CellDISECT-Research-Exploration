@@ -215,7 +215,55 @@ Source: `notebook03_combined_per_perturbation.csv`, `notebook03_effect_size.csv`
 - Effect-size overstatement does not explain the loss. CellDISECT understates combinations (ratio below 1 in 12/17: 7/12 seen, 5/5 unseen; group means 0.932 seen and 0.786 unseen vs B3 1.053 and 0.817). Size accuracy is similar: closer to 1 in 9/17 combos for CellDISECT and 8/17 for B3; mean distance from 1 is 0.197 vs 0.212. In the five worst combos the ratios are close (`LHX1+ELMSAN1` 0.888 vs 0.830; `FOXA1+FOXL2` 0.796 vs 0.789). The size gap has no monotone relation with the `pearson_delta` gap (Spearman -0.088). The loss is in direction.
 - One size pattern remains: the model shrinks the largest combinations most (Spearman of true delta norm with model ratio -0.801; B3 -0.385). Combos with ratio below 0.9 have mean true norm 8.1 vs 6.0. Examples: `CEBPE+SPI1` true norm 12.24, model ratio 0.581 (B3 1.081); `FOSB+CEBPB` 10.77, 0.709 (B3 0.864); `FOXA3+FOXL2` 9.07, 0.609 (B3 0.722). This shrinking can explain part of the MSE gap, not the `pearson_delta` gap. These are associations from one split (17 combos); no causal claim.
 
-### 9.6 Answer to the research question
+### 9.6 Uncertainty: bootstrap intervals and paired tests
+
+Source: `scripts/stats_uncertainty.py` on the existing full-run tables only (no new training or inference); outputs `results/tables/runs/full/notebook03_stats_win_counts.csv`, `notebook03_stats_model_vs_baseline_gaps.csv` (all baselines), `notebook03_stats_model_vs_b3_gaps.csv`, `notebook03_stats_combo_correlations.csv`. Methods note: `docs/statistical_methods.md`. Resampling unit = perturbation. 95% percentile bootstrap intervals (10,000 resamples, seed 0). Two-sided tests: exact sign test for win/loss counts, Wilcoxon signed-rank for paired differences, permutation test (10,000 permutations) for Spearman correlations. No multiple-comparison correction. The evaluated perturbations are a fixed set; treat these values as descriptive for this set.
+
+Win counts (bootstrap 95% CI; Wilson 95% CI in brackets because the bootstrap interval is degenerate at 0%/100%; sign-test and Wilcoxon p):
+
+| Baseline | n | Metric | Wins/n | Bootstrap 95% CI | Wilson 95% CI | Sign p | Wilcoxon p |
+|---|---|---|---|---|---|---|---|
+| B0 control | 30 | `top20_de_cosine` | 28/30 | 83.3-100.0% | 78.7-98.2% | 8.7e-07 | 1.3e-07 |
+| B0 control | 30 | `mse` | 9/30 | 13.3-46.7% | 16.7-47.9% | 0.043 | 0.055 |
+| B1 mean delta | 30 | `pearson_delta` | 6/30 | 6.7-33.3% | 9.5-37.3% | 0.0014 | 0.00046 |
+| B1 mean delta | 30 | `top20_de_cosine` | 16/30 | 36.7-70.0% | 36.1-69.8% | 0.86 | 0.89 |
+| B1 mean delta | 30 | `mse` | 4/30 | 3.3-26.7% | 5.3-29.7% | 6.0e-05 | 2.4e-05 |
+| B2 random delta | 30 | `pearson_delta` | 14/30 | 30.0-63.3% | 30.2-63.9% | 0.86 | 0.48 |
+| B2 random delta | 30 | `top20_de_cosine` | 23/30 | 60.0-90.0% | 59.1-88.2% | 0.0052 | 0.0040 |
+| B2 random delta | 30 | `mse` | 13/30 | 26.7-60.0% | 27.4-60.8% | 0.58 | 0.82 |
+| B3 additive | 17 | `pearson_delta` | 0/17 | 0.0-0.0% | 0.0-18.4% | 1.5e-05 | 1.5e-05 |
+| B3 additive | 17 | `top20_de_cosine` | 1/17 | 0.0-17.6% | 1.0-27.0% | 0.00027 | 0.00029 |
+| B3 additive | 17 | `mse` | 0/17 | 0.0-0.0% | 0.0-18.4% | 1.5e-05 | 1.5e-05 |
+
+No ties. B0 `pearson_delta` has no rows (NaN).
+
+Model vs B3 gaps on combos (paired difference model minus B3; negative `pearson_delta`/cosine = model worse, positive `mse` = model worse):
+
+| Group | n | Metric | Mean gap (bootstrap 95% CI) | Wilcoxon p | Model worse / better |
+|---|---|---|---|---|---|
+| seen combo | 12 | `pearson_delta` | -0.4158 (-0.4991 to -0.3422) | 0.00049 | 12 / 0 |
+| seen combo | 12 | `mse` | +0.0086 (+0.0061 to +0.0116) | 0.00049 | 12 / 0 |
+| seen combo | 12 | `top20_de_cosine` | -0.1122 (-0.1779 to -0.0499) | 0.0068 | 11 / 1 |
+| unseen combo | 5 | `pearson_delta` | -0.6124 (-0.7746 to -0.4093) | 0.0625 | 5 / 0 |
+| unseen combo | 5 | `mse` | +0.0106 (+0.0070 to +0.0140) | 0.0625 | 5 / 0 |
+| unseen combo | 5 | `top20_de_cosine` | -0.1925 (-0.3431 to -0.0767) | 0.0625 | 5 / 0 |
+| all combos | 17 | `pearson_delta` | -0.4736 (-0.5606 to -0.3908) | 1.5e-05 | 17 / 0 |
+| all combos | 17 | `mse` | +0.0092 (+0.0070 to +0.0116) | 1.5e-05 | 17 / 0 |
+| all combos | 17 | `top20_de_cosine` | -0.1358 (-0.1999 to -0.0762) | 0.00029 | 16 / 1 |
+
+Combo Spearman correlations (bootstrap 95% CI; two-sided permutation p):
+
+| x | y | n | rho | Bootstrap 95% CI | Permutation p |
+|---|---|---|---|---|---|
+| `pearson_delta` gap (model - B3) | effect-size ratio gap (model - B3) | 17 | -0.088 | -0.663 to 0.404 | 0.74 |
+| true delta norm | model delta-norm ratio | 17 | -0.801 | -0.943 to -0.445 | 0.0006 |
+| true delta norm | B3 delta-norm ratio | 17 | -0.385 | -0.727 to 0.135 | 0.13 |
+
+- The model-vs-B3 deficit is clear overall and in seen combos; unseen combos go the same way in 5/5 but n=5 gives a floor of 0.0625 for the two-sided Wilcoxon p.
+- Win-rate intervals exclude 50% for B0 `top20_de_cosine` (83-100%), B2 `top20_de_cosine` (60-90%), B1 `pearson_delta` (7-33%) and `mse` (3-27%), and B3 `pearson_delta`/`mse` (Wilson upper 18.4%). They include 50% for B1 `top20_de_cosine` (37-70%) and B2 `pearson_delta`/`mse`.
+- No clear relation between the size gap and the `pearson_delta` gap (rho -0.09, p=0.74); the model's shrinking with true delta norm is supported (rho -0.80, p=0.0006); the B3 trend is not clear (rho -0.38, p=0.13).
+
+### 9.7 Answer to the research question
 
 1. **CellDISECT beats the no-change baseline clearly on the direction of the top-20 DE genes** (28/30, 93% on `top20_de_cosine`; `mse` in 9/30) and beats the random-delta baseline on `top20_de_cosine` in 23/30 (77%) and on `pearson_delta` in 14/30 (47%).
 2. **But it does not beat the simple mean-delta baseline B1 overall.** CellDISECT wins on `pearson_delta` in 6/30 (20%), on `mse` in 4/30 (13%), and on `top20_de_cosine` in 16/30 (53%). B1 has higher `pearson_delta` and lower `mse` in all four groups except the top-20 DE direction on seen combos.
