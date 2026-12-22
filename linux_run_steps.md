@@ -24,19 +24,26 @@ conda activate celldisect
 
 ## 2. Update an existing clone (the Linux machine already has one)
 
-The old notebooks contain the outputs of the first pilot. Save them, reset them, then pull.
+The clone contains executed notebooks with local outputs. Save them first, then pull with fast-forward only.
+Do not run `git checkout -- notebooks/` or `git reset --hard`. `checkpoints/` is not tracked by git, so the pull does not touch it.
 
 ```bash
 cd ~/work/CellDISECT-Research-Exploration
 mkdir -p ~/pilot_backup
 cp notebooks/02_perturbation_prediction_tutorial.ipynb notebooks/03_independent_analysis.ipynb ~/pilot_backup/
-git checkout -- notebooks/
-git pull origin main
+git status --short --branch
+git fetch origin main
+git log --oneline HEAD..origin/main
+git pull --ff-only origin main
 git log --oneline -3
+git rev-parse --short HEAD origin/main
 ls tools/verify_env.py
 ```
 
-Expected: the top commit is the newest commit on `main` (at least `f7008bb`, the full-run results), and `tools/verify_env.py` exists.
+Expected: the top commit is the newest commit on `main` (at least `da562cf`, Update reports and docs with full-run results).
+`HEAD` and `origin/main` print the same short hash, and `tools/verify_env.py` exists.
+Commit `da562cf` changes only reports, docs, `README.md` and `src/download_data.py`. It changes no notebook, so the local notebook outputs stay.
+If `git pull --ff-only` fails, do not reset the notebooks. Run `git status --short` and check which file has local changes.
 If the clone came from the bundle, set GitHub as `origin` first:
 `git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
 If git asks for a password, type `Kebabist` and paste the token. The text does not show.
@@ -368,7 +375,7 @@ git add -f results/tables/runs/full results/figures/runs/full
 
 Never add checkpoints or data files to git.
 
-On Linux, pull new commits with `git pull origin main` (set `origin` to GitHub first if you cloned from the bundle).
+On Linux, pull new commits with `git pull --ff-only origin main` (set `origin` to GitHub first if you cloned from the bundle).
 
 ## 13. Update the reports with real numbers
 
@@ -389,7 +396,7 @@ A pilot is a "modified pilot"; only tag `full` with early stopping is a tutorial
 - Repo not found: the repo is private. Log in as `Kebabist`.
 - Bundle clone gives an empty folder (`remote HEAD refers to nonexistent ref`): rebuild the bundle with `HEAD` (section 3) and clone again.
 - `git pull` fails after a bundle clone: `origin` points to the bundle file. Run `git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
-- `git pull` fails because local changes in `notebooks/` would be overwritten: save the pilot notebooks, then run `git checkout -- notebooks/` (section 2).
+- `git pull --ff-only` fails because of local changes: save the notebooks, run `git status --short`, and check which file has local changes. Do not reset the notebooks (section 2).
 - `can't open file .../tools/verify_env.py`: the clone is old. Run section 2.
 - `pip check` reports numpy or scipy conflicts: the old CUDA JAX install changed the versions. Run `bash scripts/setup_linux.sh` again.
 - `verify_env.py` prints `"ok": false`: read the `problems` list.
