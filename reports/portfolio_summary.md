@@ -28,6 +28,10 @@ How does CellDISECT predict cell responses to perturbations it has seen, to new 
 - `pearson_mean` is 0.97-0.99 for every method, including no change. It cannot tell a model from a baseline. The gaps appear only on change-based metrics.
 - Kang: all-gene Pearson 0.9286 and delta Pearson 0.8268; top-20 genes 0.7904 and 0.8934; the no-change baseline gives Pearson 0.7539 (all genes) and -0.2106 (top-20 genes).
 
+![CellDISECT vs simple baselines](../results/figures/runs/full/notebook03_model_vs_baselines.png)
+
+*Figure 1: Mean change correlation, top-20 gene direction and error per group; the additive baseline B3 (purple) beats CellDISECT (blue) in both combo groups.*
+
 ## What I found about the software
 
 - `model.save()` fails with MemoryError on a laptop with 16 GB RAM because it saves the full GenePT dictionary (0.88 GB pickle). It works on the Linux machine.
