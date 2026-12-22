@@ -5,7 +5,7 @@ Independent, reproducible exploration of **CellDISECT** (Lotfollahi-lab) for a r
 > Paper: Megas et al., "Integrating multi-covariate disentanglement with counterfactual analysis on synthetic data enables cell type discovery and counterfactual predictions", bioRxiv 2025.06.03.657578. **Preprint, not peer reviewed.**
 > Code: `Lotfollahi-lab/CellDISECT` (BSD-3-Clause), installed as `celldisect==0.1.7`.
 
-This repository is not affiliated with or endorsed by the CellDISECT authors. Licensing status (no project license chosen yet) and upstream attribution: `LICENSE_NOTES.md`; citation details: `CITATION.md`.
+This repository is not affiliated with or endorsed by the CellDISECT authors. Released under the **BSD 3-Clause License** (see `LICENSE`). Upstream attribution, scope and data terms: `LICENSE_NOTES.md`; citation details: `CITATION.md`.
 
 ## Research question
 

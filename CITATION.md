@@ -25,6 +25,8 @@ Megas, S., Amani, A., Rose, A., Dufva, O., Shamsaie, K., Asadollahzadeh, H., Pol
 
 CellDISECT code: Lotfollahi-lab/CellDISECT, https://github.com/Lotfollahi-lab/CellDISECT, BSD 3-Clause License. Version used: `celldisect==0.1.7` (branch `main`).
 
+This repository: BSD 3-Clause License (see `LICENSE`); scope, upstream attribution and data terms are in `LICENSE_NOTES.md`.
+
 ## Data
 
 | Data | Source | Reference |

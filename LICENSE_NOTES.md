@@ -1,13 +1,20 @@
 # License Notes
 
-This is an independent research exploration. It is not affiliated with or endorsed by the CellDISECT authors.
+Date: 2026-12-23. This is an independent research exploration. It is not affiliated with or endorsed by the CellDISECT authors.
+
+## Project license (chosen 2026-12-23)
+
+- The repository is released under the **BSD 3-Clause License**; the full text is in `LICENSE`.
+- Scope: source code (`src/`, `scripts/`, `tests/`), notebooks, documentation, figures and the small derived result tables in `results/` and `reports/`.
+- Copyright holder line in `LICENSE`: `Kebabist (CellDISECT Research Exploration)`, 2026. Change it in `LICENSE` if you publish under a different legal name.
+- Reason: it is the same license as upstream CellDISECT, so the adapted tutorial notebooks and calls to the package are clearly compatible. It is short, well known, and has a warranty disclaimer.
+- Third-party material keeps its own terms (below) and is not relicensed.
 
 ## CellDISECT code
 
 - Repository: https://github.com/Lotfollahi-lab/CellDISECT
-- License: BSD 3-Clause (the repository `LICENSE` file was copied and read on 2026-12-19).
-- We install the package from PyPI (`celldisect==0.1.7`). We do not modify its source.
-- Our notebooks call the public API of the package. Our code in `src/`, `tests/` and `notebooks/03_independent_analysis.ipynb` is our own work and can be shared under the same permissive terms (or MIT) if the project is published. Final license choice: not made yet; ask the user before publishing.
+- License: BSD 3-Clause, Copyright (c) 2024, Stathis Megas, Arian Amani, Mo Lotfollahi. Upstream `LICENSE` read on 2026-12-19 and again on 2026-12-23. Its copyright notice is kept in `LICENSE`.
+- We install the package from PyPI (`celldisect==0.1.7`) and do not modify its source. Notebooks 01 and 02 are adapted from the official tutorials. Notebook 03, `src/`, `scripts/` and `tests/` are our own work.
 
 ## Paper
 
@@ -16,13 +23,15 @@ This is an independent research exploration. It is not affiliated with or endors
 
 ## Data
 
-| Data | License / terms (check before redistribution) | Note |
+No raw data are committed to this repository. The tracked result tables and figures are derived outputs and fall under the project license.
+
+| Data | License / terms | Note |
 |---|---|---|
-| Norman data (GEARS preprocessed, Dataverse 10.7910/DVN/Q2ZV3E) | Public research data on Harvard Dataverse; check the dataset terms | Raw data are not committed to this repository. |
-| GenePT embeddings (Zenodo 10833191) | See the Zenodo record | Large file; not committed. Downloaded from Zenodo on demand. |
-| Kang PBMC h5ad (Google Drive) | As shared in the official CellDISECT tutorial | Not committed. |
+| Norman data (GEARS preprocessed, Harvard Dataverse, dataset DOI 10.7910/DVN/Q2ZV3E) | Not verified: Harvard Dataverse was unavailable on 2026-12-23 (status page; API returned HTTP 403). Public research data; check the dataset terms before redistribution. | Raw data are not committed. |
+| GenePT embeddings (Zenodo record 10833191, DOI 10.5281/zenodo.10833191) | CC BY 4.0 (checked on Zenodo on 2026-12-23). Attribution: Chen & Zou (2024); see `CITATION.md`. | Large file; not committed. Downloaded from Zenodo on demand. |
+| Kang PBMC h5ad (Google Drive file id 1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp) | No license is stated; the file is shared through the official CellDISECT tutorial. | Not committed. |
 
 ## Rules used here
 
 - No raw data, model checkpoints or large pickles in git (see `.gitignore`).
-- Do not publish this repository or its results without explicit approval from the user.
+- Do not redistribute the raw datasets without checking their terms.
