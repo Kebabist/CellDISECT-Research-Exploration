@@ -271,6 +271,8 @@ Notebook 01 (Kang), CD14 Mono ctrl -> stimulated (source: `notebook01_kang_metri
 
 Key finding: CellDISECT beats the no-change baseline (top-20 DE direction 93%) and the random-delta baseline (77% on top-20 DE cosine), but it does not beat the simple mean-delta baseline B1 overall, and the additive baseline B3 is stronger on combinations. `pearson_mean` is high for every method (0.97-0.99).
 
+Combo failure note (tables only; details in `reports/final_research_summary.md` section 8b and `reports/technical_report.md` section 9.5): both seen and unseen combos fail (0/17 wins on `pearson_delta` and `mse`, 1/17 on `top20_de_cosine`). Effect-size overstatement does not explain the loss: the model understates combos (ratio 0.932 seen, 0.786 unseen) and its size error is similar to B3. The loss is in direction. The model shrinks the largest combos most (true norm vs ratio Spearman -0.801), which can add to the MSE gap.
+
 ## 12. Problems found and how they were handled
 
 | Problem | Handling | Status |

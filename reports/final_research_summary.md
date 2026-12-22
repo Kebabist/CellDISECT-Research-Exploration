@@ -142,6 +142,35 @@ Findings:
 6. `pearson_mean` is high for all methods (0.97-0.99), including B0 (0.973-0.994), so it cannot separate a model from a no-change baseline. B0 `pearson_delta` is NaN (zero delta); model vs B0 must use MSE or `top20_de_cosine`.
 7. Figures: `results/figures/runs/full/` (12 PNGs: notebook 01 counterfactual scatter; notebook 02 bar plot, histogram, 4 scatter plots; notebook 03 effect-size ratio, model metrics by group, model vs baselines, per-perturbation `pearson_delta`).
 
+## 8b. Why CellDISECT loses to the additive baseline B3 on combinations
+
+Source: `notebook03_combined_per_perturbation.csv`, `notebook03_effect_size.csv`, `notebook03_failure_analysis.csv`, `notebook03_win_counts.csv` (17 combos: 12 seen, 5 unseen). B3 adds the measured single-gene deltas. CellDISECT predicts the combo response from the sum of two GenePT embeddings.
+
+| Combo group | n | CellDISECT `pearson_delta` | B3 `pearson_delta` | CellDISECT `mse` | B3 `mse` | CellDISECT `top20_de_cosine` | B3 `top20_de_cosine` |
+|---|---|---|---|---|---|---|---|
+| seen combo | 12 | 0.500 | 0.915 | 0.0107 | 0.0021 | 0.849 | 0.962 |
+| unseen combo | 5 | 0.316 | 0.928 | 0.0123 | 0.0018 | 0.789 | 0.982 |
+
+**Which combos fail**
+
+- Both combo types fail. CellDISECT wins 0/17 on `pearson_delta`, 0/17 on `mse` and 1/17 on `top20_de_cosine` (`PTPN12+UBASH3A`, 0.930 vs 0.822). Unseen combos lose by more than seen combos (mean `pearson_delta` gap -0.612 vs -0.416; range -0.160 to -0.867).
+- The per-combo ranges do not overlap. B3 `pearson_delta` is 0.815-0.974 and CellDISECT is 0.048-0.792 (best combo `DUSP9+KLF1`, 0.792 vs 0.952). B3 `mse` is 0.0006-0.0046 and CellDISECT is 0.0043-0.0224 (1.8 to 13.3 times higher).
+- Worst combos: `LHX1+ELMSAN1` (unseen) 0.048 vs 0.915; `PLK4+STIL` (seen, 66 true cells, the smallest cell count of the 30 perturbations) 0.089 vs 0.863; `FOXA3+FOXL2` 0.245 vs 0.920; `FOXA1+FOXL2` 0.266 vs 0.910; `FEV+ISL2` 0.296 vs 0.925. Four of the five unseen combos are below 0.30; `MAP2K6+IKZF3` is the best unseen combo (0.723 vs 0.970).
+- The model is also close to B1 on combos: it beats B1 on `pearson_delta` in only 3/17 combos (`DUSP9+KLF1`, `MAP2K6+SPI1`, `MAP2K6+IKZF3`).
+
+**Does effect-size overstatement explain the loss? No.**
+
+- CellDISECT does not overstate combinations; it understates them. The predicted/true delta norm is below 1 in 12/17 combos (7/12 seen, 5/5 unseen). Group means: seen combo 0.932 (B3 1.053), unseen combo 0.786 (B3 0.817).
+- Size accuracy is about the same for both methods: CellDISECT is closer to 1 in 9/17 combos and B3 in 8/17; the mean distance from 1 is 0.197 vs 0.212.
+- In the five worst combos the ratios are close: `LHX1+ELMSAN1` 0.888 vs 0.830; `FOXA1+FOXL2` 0.796 vs 0.789; `FEV+ISL2` 0.737 vs 0.711.
+- Across the 17 combos, the size gap (model ratio minus B3 ratio) has no monotone relation with the `pearson_delta` gap (Spearman -0.088). The loss is in direction: `pearson_delta` ignores scale, and the top-20 DE direction is also lower in 16/17 combos.
+
+**One size pattern remains, and it adds to the MSE gap**
+
+- The model shrinks the largest combinations most: the predicted ratio falls as the true delta norm rises (Spearman -0.801; B3 is -0.385). Combos with ratio below 0.9 have mean true delta norm 8.1 vs 6.0 for ratio 0.9 or more.
+- Examples: `CEBPE+SPI1` true norm 12.24, model ratio 0.581 (B3 1.081), `pearson_delta` 0.558 vs 0.960; `FOSB+CEBPB` 10.77, 0.709 (B3 0.864); `FOXA3+FOXL2` 9.07, 0.609 (B3 0.722); `CBL+UBASH3B` 8.41, 0.786 (B3 0.713).
+- This shrinking can explain part of the MSE gap, but not the `pearson_delta` gap. These are associations from one split (17 combos); the tables show no causal mechanism.
+
 ## 9. Limitations
 
 See `docs/limitations.md`: small unseen groups (n=5), one split seed, 20 seen perturbations only, one cell line for the main analysis, variable cells per perturbation, oracle top-20 DE selection, magnitude-insensitive correlation metrics, additive embeddings for combinations, sparse-load adaptation, Windows memory/save limitation, Kang deviations (from-scratch training, top-20 by true delta instead of Wilcoxon, B0 only, one split and one comparison), preprint status.

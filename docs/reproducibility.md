@@ -137,9 +137,15 @@ git bundle verify D:/Disect/CellDISECT-Research-Exploration.bundle
 
 # on the Linux machine (existing clone; the bundle is the offline alternative to GitHub)
 mkdir -p ~/pilot_backup && cp notebooks/02_*.ipynb notebooks/03_*.ipynb ~/pilot_backup/
-git checkout -- notebooks/
-git pull origin main
+git status --short --branch
+git fetch origin main
+git log --oneline HEAD..origin/main
+git pull --ff-only origin main
+git log --oneline -3
+git rev-parse --short HEAD origin/main
 ```
+
+The back-up step keeps the local notebook outputs. The pull is fast-forward only and does not reset the notebooks: do not run `git checkout -- notebooks/` or `git reset --hard`. `checkpoints/` is not tracked by git, so the pull does not touch it. Expected: `HEAD` and `origin/main` print the same short hash, at least `da562cf` (Update reports and docs with full-run results). That commit changes only reports, docs, `README.md` and `src/download_data.py`, so the local notebook outputs stay. If `git pull --ff-only` fails, run `git status --short` and check which file has local changes.
 
 A clone from the bundle sets `origin` to the bundle file; clone from GitHub to get the remote. Never move data, checkpoints or the environment. A commit or push needs explicit user approval.
 

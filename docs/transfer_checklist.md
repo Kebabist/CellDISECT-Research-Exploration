@@ -28,13 +28,21 @@ git clone CellDISECT-Research-Exploration.bundle CellDISECT-Research-Exploration
 cd CellDISECT-Research-Exploration
 ```
 
-An existing clone can be outdated. Back up the executed notebooks, reset them, and pull:
+An existing clone can be outdated. Back up the executed notebooks, then pull with fast-forward only.
+Do not reset the notebooks (`git checkout -- notebooks/` or `git reset --hard`). `checkpoints/` is not tracked by git, so the pull does not touch it.
 
 ```bash
+cd ~/work/CellDISECT-Research-Exploration
 mkdir -p ~/pilot_backup && cp notebooks/02_*.ipynb notebooks/03_*.ipynb ~/pilot_backup/
-git checkout -- notebooks/
-git pull origin main
+git status --short --branch
+git fetch origin main
+git log --oneline HEAD..origin/main
+git pull --ff-only origin main
+git log --oneline -3
+git rev-parse --short HEAD origin/main
 ```
+
+Expected: `HEAD` and `origin/main` print the same short hash, at least `da562cf` (Update reports and docs with full-run results). That commit changes only reports, docs, `README.md` and `src/download_data.py`, so the local notebook outputs stay. If `git pull --ff-only` fails, do not reset the notebooks: run `git status --short` and check which file has local changes.
 
 Then set up or check the environment:
 
