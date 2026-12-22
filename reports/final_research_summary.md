@@ -258,7 +258,13 @@ What this adds:
 2. The model does not simply average its own single-gene predictions in magnitude: direction is similar (cosine 0.94) but the magnitude is about 0.44 of the additive sum. Even so, the direct combo prediction beats the additive of its own singles on `pearson_delta` in all 17 combos.
 3. The model is not close to the mean training single delta (cosine 0.13), so it does use gene-specific information; it just does not combine the two genes' effects in a way that matches the measured combo.
 4. The model's combo predictions are more similar to each other than the true combos are (pairwise cosine 0.64 vs 0.58), which suggests a shared component or low diversity in the predicted combo directions.
-5. The false-positive and wrong-sign gene lists are reproducible targets for a follow-up (for example, checking whether these genes are housekeeping or highly expressed genes that the model over-predicts in every combo).
+5. The false-positive and wrong-sign gene lists are targets for the gene-level follow-up below.
+
+**Gene-level follow-up (top 25 genes).** Source: `scripts/gene_followup.py` on `combo_direction_diagnosis_top_genes.csv` and the Norman control cells (analysis only, no training, no GPU; commit `81ec770`). Output: `results/tables/runs/full/combo_diagnosis_gene_followup.csv`. For each of the 25 top genes by squared error, the table gives the mean expression in control cells, the fraction of control cells where the gene is expressed, the coefficient of variation (CV = sd/mean; a measure of noise), the expression rank among all 5,045 genes, and two simple flags: "high expression" (top 5% of control expression) and "housekeeping-like" (expressed in at least 95% of control cells and CV below 0.5).
+
+- False-positive genes (12 of the 25): mean control expression 0.50, mean fraction of expressing control cells 0.26, mean CV 12.0, median expression rank 1,188 of 5,045. 1 of 12 is housekeeping-like (`ENSG00000187837`, HIST1H1C) and 2 of 12 are in the top 5% of control expression (HIST1H1C and `ENSG00000196565`, HBG2). Most false positives are low-expression, sparse and noisy genes, for example `ENSG00000261758` (control expression 0.005, CV 16.6, rank 1,485) and `ENSG00000157150` (control expression 0.0005, CV 38.8, rank 2,514).
+- Wrong-sign genes (3 of the 25): mean control expression 2.12, mean fraction of expressing control cells 0.95, mean CV 0.43, median expression rank 69 of 5,045. The main one is the histone gene `ENSG00000197061` (HIST1H4C; 8 wrong signs, control expression 3.14, CV 0.41, rank 25, housekeeping-like). The other two (`ENSG00000130656`, HBZ; `ENSG00000166803`, KIAA0101) have one wrong sign each.
+- So the false positives come mostly from low-expression, sparse and noisy genes, while the wrong-sign error comes from a few highly expressed, low-noise genes, mostly the histone gene HIST1H4C. These are descriptive numbers from one split (17 combos); no causal claim.
 
 ## 9. Limitations
 
