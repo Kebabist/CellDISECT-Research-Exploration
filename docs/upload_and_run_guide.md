@@ -71,21 +71,26 @@ git log --oneline -3
 
 ## 1b. Update an existing clone on Linux
 
-If the Linux machine already has an old clone (it ran the first pilot on 2026-12-21),
-update it first. The old notebooks contain the pilot outputs.
+If the Linux machine already has an old clone, update it first. The old notebooks contain the local executed outputs.
+The back-up step keeps them. Do not reset the notebooks (`git checkout -- notebooks/` or `git reset --hard`).
+`checkpoints/` is not tracked by git, so the pull does not touch it.
 
 ```bash
 cd ~/work/CellDISECT-Research-Exploration
 mkdir -p ~/pilot_backup
 cp notebooks/02_perturbation_prediction_tutorial.ipynb notebooks/03_independent_analysis.ipynb ~/pilot_backup/
-git checkout -- notebooks/
-git pull origin main
+git status --short --branch
+git fetch origin main
+git log --oneline HEAD..origin/main
+git pull --ff-only origin main
 git log --oneline -3
+git rev-parse --short HEAD origin/main
 ls tools/verify_env.py
 ```
 
-Expected: the top commit is the newest commit on `main` (at least `Describe the bundle without a size and commit the Kang plan`), and `tools/verify_env.py` exists.
-If `git pull` fails because local changes would be overwritten, run `git checkout -- notebooks/` first.
+Expected: `HEAD` and `origin/main` print the same short hash, at least `da562cf` (Update reports and docs with full-run results), and `tools/verify_env.py` exists.
+Commit `da562cf` changes only reports, docs, `README.md` and `src/download_data.py`. It changes no notebook, so the local notebook outputs stay.
+If `git pull --ff-only` fails, do not reset the notebooks. Run `git status --short` and check which file has local changes.
 If the clone came from the bundle, set GitHub as `origin` first (section 2).
 
 ## 2. Alternative: pull the project from the bundle (offline)
@@ -481,7 +486,7 @@ On Linux, pull the new commits:
 
 ```bash
 cd ~/work/CellDISECT-Research-Exploration
-git pull origin main
+git pull --ff-only origin main
 ```
 
 If the Linux repo was cloned from the bundle, set the GitHub remote once first
@@ -520,8 +525,8 @@ They are not our evidence.
   Run `git remote set-url origin https://github.com/Kebabist/CellDISECT-Research-Exploration.git`.
 - `model.save()` MemoryError on Windows: use `CELLDISECT_SAVE_MODEL=0`. Test save on Linux.
 - JAX install warning or CUDA JAX error: not needed. The lock keeps `jax==0.4.23` on CPU; CellDISECT runs no JAX compute. Do not install `jax[cuda12_pip]`.
-- `can't open file .../tools/verify_env.py`: the clone is old (this file was not tracked before). Back up and reset the notebooks, then run `git pull origin main` (section 1b).
-- `git pull` fails because local changes in `notebooks/` would be overwritten: save the pilot notebooks, then run `git checkout -- notebooks/` (section 1b).
+- `can't open file .../tools/verify_env.py`: the clone is old (this file was not tracked before). Back up the notebooks, then run `git pull --ff-only origin main` (section 1b).
+- `git pull --ff-only` fails because of local changes: save the notebooks, run `git status --short`, and check which file has local changes. Do not reset the notebooks (section 1b).
 - `pip check` reports numpy or scipy conflicts: the old CUDA JAX install changed the versions. Run `bash scripts/setup_linux.sh` again to reinstall the locked packages.
 - `verify_env.py` prints `"ok": false`: read the `problems` list in the output.
 - CUDA out of memory during training: check `nvidia-smi` for other GPU apps. The default cap is 0.5 of total VRAM. Raise it only if the desktop has enough free VRAM.
