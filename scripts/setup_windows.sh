@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Project-local environment setup on Windows (D: only). No admin, no system Python change.
+# Project-local environment setup on Windows (run from Git Bash). No admin, no system Python change.
 set -uo pipefail
-ROOT="/d/Disect/CellDISECT-Research-Exploration"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 export CONDA_PKGS_DIRS="$ROOT/tools/conda-pkgs"
 export PIP_CACHE_DIR="$ROOT/tools/pip-cache"
