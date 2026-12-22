@@ -167,15 +167,48 @@ def test_baseline_definitions():
     assert b0["pearson_delta"].isna().all()
     assert (b0["pearson_mean"] > 0.5).all()
 
-    # B3 for combo A+B equals control profile + delta_A + delta_B
+    # All baseline deltas are anchored to the same 500 sampled control cells as the model
+    # (log1p mean of x_ctrl), not to the mean of all control cells.
     x_ctrl = control_counts(adata, n_source=50, seed=0)
     xc_log = np.log1p(x_ctrl).mean(axis=0)
     log_means = perturbation_log_means(adata)
-    dA = log_means["A"] - log_means["ctrl"]
-    dB = log_means["B"] - log_means["ctrl"]
+    assert not np.allclose(xc_log, log_means["ctrl"]), "toy data must separate sampled vs all control mean"
+    delta_xc = {k: v - xc_log for k, v in log_means.items() if k != "ctrl"}
+    train_perts = ["A", "B", "A+B"]
+    train_single = ["A", "B"]
+    mean_all_xc = np.mean([delta_xc[p] for p in train_perts], axis=0)
+    mean_single_xc = np.mean([delta_xc[p] for p in train_single], axis=0)
+
+    # B1: control profile + mean training delta (anchored to xc_log)
+    for pert in ("A", "A+B", "C", "A+C"):
+        expected = metric_on_log_pred(xc_log + mean_all_xc, x_ctrl, sample_true(adata, pert),
+                                      celldisect.perturbation_metrics, top_n_de=20)
+        row = bl[(bl.baseline == "B1_mean_delta") & (bl.perturbation == pert)].iloc[0]
+        for k in ("pearson_delta", "top20_de_cosine", "mse"):
+            assert np.isclose(row[k], expected[k], rtol=1e-9, atol=1e-12)
+
+    # B3 for combo A+B equals control profile + delta_A + delta_B (anchored to xc_log)
+    dA = delta_xc["A"]
+    dB = delta_xc["B"]
     expected = metric_on_log_pred(xc_log + dA + dB, x_ctrl, sample_true(adata, "A+B"),
                                   celldisect.perturbation_metrics, top_n_de=20)
     row = bl[(bl.baseline == "B3_additive") & (bl.perturbation == "A+B")].iloc[0]
+    for k in ("pearson_delta", "top20_de_cosine", "mse"):
+        assert np.isclose(row[k], expected[k], rtol=1e-9, atol=1e-12)
+
+    # B3 fallback: unseen single component C uses the mean training single delta (anchored to xc_log)
+    expected = metric_on_log_pred(xc_log + dA + mean_single_xc, x_ctrl, sample_true(adata, "A+C"),
+                                  celldisect.perturbation_metrics, top_n_de=20)
+    row = bl[(bl.baseline == "B3_additive") & (bl.perturbation == "A+C")].iloc[0]
+    for k in ("pearson_delta", "top20_de_cosine", "mse"):
+        assert np.isclose(row[k], expected[k], rtol=1e-9, atol=1e-12)
+
+    # B2 draw 0 for perturbation index p_idx uses a training perturbation of the same type
+    rng = np.random.default_rng([0, 0, 0])
+    chosen = str(rng.choice(train_single))  # eval_perts[0] = "A" (single)
+    expected = metric_on_log_pred(xc_log + delta_xc[chosen], x_ctrl, sample_true(adata, "A"),
+                                  celldisect.perturbation_metrics, top_n_de=20)
+    row = bl[(bl.baseline == "B2_random_delta") & (bl.perturbation == "A") & (bl.draw == 0)].iloc[0]
     for k in ("pearson_delta", "top20_de_cosine", "mse"):
         assert np.isclose(row[k], expected[k], rtol=1e-9, atol=1e-12)
 

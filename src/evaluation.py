@@ -4,8 +4,9 @@ Metric convention (same as celldisect.utils.perturbation_metrics):
   inputs are count-scale arrays (cells x genes or 1-D means); log1p is applied
   first, then cell means are taken. delta = mean - ctrl_mean.
 
-Baselines are defined in log1p space and converted back with expm1 so they pass
-through the same metric path as the model predictions.
+Baselines are defined in log1p space relative to the same 500 sampled control
+cells as the model and converted back with expm1 so they pass through the same
+metric path as the model predictions.
 """
 from __future__ import annotations
 
@@ -144,6 +145,9 @@ def baseline_predictions(
                      those single perturbations are in the training set; otherwise use the
                      mean training single delta for that component. No B3 rows are emitted for
                      single perturbations; compare singles with B1_mean_delta.
+
+    All deltas are computed relative to the same 500 sampled control cells as the model
+    (see `control_counts`), not relative to the mean of all control cells.
     """
     if metric_fn is None:
         from celldisect import perturbation_metrics as metric_fn  # type: ignore
@@ -151,17 +155,16 @@ def baseline_predictions(
     holdout_perts = list(holdout_perts)
     train_perts = list(train_perts)
     eval_perts = list(eval_perts)
+    x_ctrl = control_counts(adata_eval, n_source=n_source, seed=seed)
+    xc_log = np.log1p(x_ctrl).mean(axis=0)
     log_means = perturbation_log_means(adata_eval)
-    ctrl_log = log_means[CONTROL_LABEL]
-    delta = {p: log_means[p] - ctrl_log for p in log_means if p != CONTROL_LABEL}
+    # Anchor every baseline delta to the same 500 sampled control cells as the model.
+    delta = {p: log_means[p] - xc_log for p in log_means if p != CONTROL_LABEL}
 
     train_single = [p for p in train_perts if DELIMITER not in p]
     train_combo = [p for p in train_perts if DELIMITER in p]
     mean_all = np.mean([delta[p] for p in train_perts], axis=0)
     mean_single = np.mean([delta[p] for p in train_single], axis=0)
-
-    x_ctrl = control_counts(adata_eval, n_source=n_source, seed=seed)
-    xc_log = np.log1p(x_ctrl).mean(axis=0)
 
     rows = []
     for p_idx, pert in enumerate(eval_perts):
