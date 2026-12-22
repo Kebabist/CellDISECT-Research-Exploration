@@ -126,7 +126,7 @@ Every claim in the reports carries one label: **PASSED** (seen in our own run), 
 - CellDISECT (notebook 02, 30 perturbations) beats the no-change baseline B0 on the top-20 DE direction in 28/30 perturbations (93%) and beats the random-delta baseline B2 on that metric in 23/30 (77%).
 - Seen vs unseen: `pearson_delta` 0.416 vs 0.200; `top20_de_cosine` 0.727 vs 0.616. Unseen single-gene perturbations are the weakest group (`pearson_delta` 0.084, `top20_de_cosine` 0.444).
 - CellDISECT does not beat the mean-delta baseline B1 overall: wins on `pearson_delta` 6/30 (20%), `mse` 4/30 (13%), `top20_de_cosine` 16/30 (53%).
-- The additive single-gene baseline B3 is stronger on combinations: CellDISECT wins on `pearson_delta` 0/17, `mse` 0/17, `top20_de_cosine` 1/17 (6%).
+- The additive single-gene baseline B3 is stronger on combinations: CellDISECT wins on `pearson_delta` 0/17, `mse` 0/17, `top20_de_cosine` 1/17 (6%). B3 uses only training single-gene deltas (no leakage); if a combo has a single gene without a measured training single delta, B3 uses the mean training single delta for that gene.
 - `pearson_mean` is high for every method (0.97-0.99), including B0; it cannot separate a model from a no-change baseline. B0 `pearson_delta` is NaN (zero delta).
 - Kang (notebook 01): CellDISECT all-gene pearson 0.9286, delta pearson 0.8268; top-20 DE pearson 0.7904, delta pearson 0.8934; B0 control 0.7539 and -0.2106.
 - On this laptop `model.save()` fails with MemoryError (scvi `save()` pickles the full GenePT dict; 0.88 GB pickle, checkpoint about 0.9 GB). Use `CELLDISECT_SAVE_MODEL=0` for smoke runs. Save and load passed on Linux.

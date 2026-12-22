@@ -176,7 +176,7 @@ All baselines use the same source control cells (seed 0, see `control_counts`), 
 - **B0_control**: predict no change (`x_pred = x_ctrl`). `pearson_delta` is NaN (zero delta has no correlation); `top20_de_cosine` ~ 0; `pearson_mean` high.
 - **B1_mean_delta**: `x_pred = x_ctrl + mean over all training perturbations (mean_true_p - mean_ctrl)` in log1p space. A single global "average effect".
 - **B2_random_delta**: `x_pred = x_ctrl + delta` of one seed-matched random training perturbation (same type: single for single, combo for combo). 5 deterministic draws per evaluated perturbation, seeds from `[seed, perturbation_index, draw]`. Report mean over 5 draws.
-- **B3_additive** (combos only): for combo `A+B`, `x_pred = x_ctrl + delta_A + delta_B`, where `delta_A`, `delta_B` are the observed mean log1p deltas of single perturbations A and B if in training set, else the mean single delta. No B3 rows for single perturbations.
+- **B3_additive** (combos only): for combo `A+B`, `x_pred = x_ctrl + delta_A + delta_B`, where `delta_A`, `delta_B` are the observed mean log1p deltas of single perturbations A and B if in training set, else the mean single delta. No B3 rows for single perturbations. B3 audit note: B3 uses only training single-gene deltas, so it has no leakage from evaluation or holdout perturbations; the unseen-gene fallback is the mean training single delta.
 
 ### 8.4 Summarize
 
