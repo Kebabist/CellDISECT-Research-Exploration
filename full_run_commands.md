@@ -1,7 +1,7 @@
 # Full run commands: notebooks 02 and 03, tag `full`, in tmux
 
-Status: 2026-12-21. Run these on the Linux machine. I did not run anything.
-Only start the full run after the user approves it (the pilot projects 2 h 13 min as an upper bound, about 1 h 16 min with early stopping at epoch 568).
+Status: 2026-12-21, updated 2026-12-22. These commands were run on the Linux machine on 2026-12-21 with user approval: notebook 02 early stop at epoch 570, 4,579.95 s, 8.03 s/epoch, `saved: true`, `gpu_memory_fraction: 0.5`, `jax_platform: "cpu"`; notebook 03 loaded the checkpoint and wrote all tables and figures. Keep this file for a rerun.
+Only start a new full run after the user approves it (the pilot projected 2 h 13 min as an upper bound, about 1 h 16 min with early stopping at epoch 568; the actual run took 1 h 16 min).
 
 ## 1. Check the code and the env (outside tmux)
 

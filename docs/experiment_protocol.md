@@ -15,7 +15,7 @@ Rules: simple English; evidence labels (PASSED / FAILED / UNVERIFIED / BLOCKED);
 |---|---|---|---|
 | Norman perturbation data | Dataverse file 6154020 -> `norman.zip` -> `norman/perturb_processed.h5ad` | 168,758,985 bytes (zip) | SHA256 recorded in `data/CHECKSUMS.md`; AnnData shape and perturbation labels checked by `src/data_inspection.py` |
 | GenePT embeddings | Zenodo record 10833191 -> `GenePT_emebdding_v2.zip` -> `GenePT_gene_embedding_ada_text.pickle` | 574,395,233 bytes (zip) | SHA256 recorded; embedding dimension and gene coverage checked |
-| Kang PBMC data (notebook 01) | Google Drive file id 1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp | unknown; UNVERIFIED | shape, layers, `split_CD14 Mono` counts checked |
+| Kang PBMC data (notebook 01) | Google Drive file id 1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp | 544,912,376 bytes (observed 2026-12-21; added to the protocol after download) | shape, layers, `split_CD14 Mono` counts checked; SHA256 in `data/CHECKSUMS.md` |
 
 Data are stored in `data/` on D: (Windows) or in the project `data/` on Linux. Never committed.
 

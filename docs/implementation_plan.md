@@ -1,7 +1,7 @@
 # Implementation Plan — CellDISECT Independent Research Exploration
 
-Date: 2026-12-19
-Status: active
+Date: 2026-12-19, updated 2026-12-22
+Status: done. Phases 0-7 are complete. The Linux full runs (tag `full`) finished on 2026-12-21; results and reports are final. See `reports/final_research_summary.md`.
 Workspace: `D:\Disect\CellDISECT-Research-Exploration`
 
 ## 1. Research question
@@ -23,12 +23,12 @@ Rule: the Windows machine holds the single source of truth (git repo). Data and 
 
 | Phase | Work | Outputs | Run on | Evidence |
 |---|---|---|---|---|
-| 0 | Capability audit | `docs/phase0_audit.md` | Windows | DONE |
+| 0 | Capability audit | `docs/phase0_audit.md` | Windows | PASSED |
 | 1 | Skeleton, project-local Miniconda (Python 3.10), CellDISECT env, version check of tutorial API, `environment.yml`, `requirements-lock.txt`, `docs/environment_report.md` | env + docs | Windows | PASSED / FAILED |
 | 2 | Paper + code study: background, model explanation, protocol | `docs/research_background.md`, `docs/model_explanation.md`, `docs/experiment_protocol.md` | Windows | PASSED |
 | 3 | Data download + integrity: `norman.zip`, GenePT embeddings | `src/data_inspection.py`, `tests/test_data_integrity.py`, checksums in `data/CHECKSUMS.md` | Download on Linux; inspect on both | PASSED / UNVERIFIED |
-| 4 | Tutorial 01 (Kang counterfactual) and 02 (Norman perturbation) in clean kernels. Smoke test first. Reduced pilot = "modified pilot". Full training on Linux only. | `notebooks/01_*.ipynb`, `notebooks/02_*.ipynb`, saved metrics | Smoke on Windows; training on Linux | PASSED / PARTIAL |
-| 5 | Independent analysis 03: seen/unseen x single/combo; control baseline and simple reference baselines; failure analysis | `notebooks/03_independent_analysis.ipynb`, `src/evaluation.py`, tables | Linux for metrics; Windows for code | PASSED |
+| 4 | Tutorial 01 (Kang counterfactual) and 02 (Norman perturbation) in clean kernels. Smoke test first. Reduced pilot = "modified pilot". Full training on Linux only. | `notebooks/01_*.ipynb`, `notebooks/02_*.ipynb`, saved metrics | Smoke on Windows; training on Linux | PASSED (smoke, pilot, full) |
+| 5 | Independent analysis 03: seen/unseen x single/combo; control baseline and simple reference baselines; failure analysis | `notebooks/03_independent_analysis.ipynb`, `src/evaluation.py`, tables | Linux for metrics; Windows for code | PASSED (full run) |
 | 6 | Tests, figures | `tests/test_metrics.py`, `results/figures/` | Windows | PASSED |
 | 7 | Docs, reports, final 12-section summary | `README.md`, `docs/limitations.md`, `docs/reproducibility.md`, `reports/technical_report.md`, `reports/final_research_summary.md` | Windows | PASSED |
 
@@ -74,5 +74,5 @@ Each claim in reports gets one label: PASSED (seen in a run we did), FAILED, UNV
 - 4 GB VRAM and low free RAM on this laptop: no full training here.
 - JAX runs on CPU on both machines (CellDISECT does not run JAX compute); the notebooks default to `JAX_PLATFORMS=cpu`.
 - Python package conflicts between `celldisect 0.1.7` (old scvi-tools) and `0.2.0b1` (new scvi-tools): test imports before choosing.
-- Kang notebook data and pretrained model are on Google Drive; access may fail (UNVERIFIED).
+- Kang notebook data is on Google Drive; `gdown --kang` failed on gdown 7.0.0, but the file was obtained by a separate download and notebook 01 ran (PASSED). The pretrained model is not used (training from scratch, documented deviation).
 - Kernel and Colab-specific calls in tutorials need small edits (documented in the notebooks).

@@ -1,6 +1,6 @@
 # Implementation Report — CellDISECT Research Exploration
 
-Date: 2026-12-20, updated 2026-12-21 with the Linux pilot results. Status: interim. The tutorial-config (full) training run and final numbers are pending on the Linux GPU machine.
+Date: 2026-12-20, updated 2026-12-21 with the Linux pilot results, updated 2026-12-22 with the Linux full-run results. Status: final. The tutorial-config (`full`) runs of notebooks 02, 03 and 01 are done on the Linux GPU machine.
 
 Labels used: **PASSED** (seen in our own run), **FAILED**, **UNVERIFIED** (not run or not checked), **BLOCKED**. Numbers from the paper or from the authors' tutorial output are "author-reported" and are not our evidence. The paper is a preprint (bioRxiv 2025.06.03.657578, not peer reviewed).
 
@@ -76,7 +76,7 @@ Command: `tools/envs/celldisect/python.exe src/download_data.py --data-dir data`
 
 - Full hashes in `data/CHECKSUMS.md`.
 - Resume support, retries, size checks in `download()`.
-- Kang data (`--kang`) uses gdown from Google Drive; availability UNVERIFIED.
+- Kang data (`--kang`): the gdown path failed on gdown 7.0.0 (`download() got an unexpected keyword argument 'fuzzy'`). The file was obtained by a separate download on Linux and checked: `kang_normalized_hvg.h5ad`, 544,912,376 bytes, SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437` (PASSED; recorded in `data/CHECKSUMS.md`). `src/download_data.py` now retries `gdown.download` without `fuzzy` on `TypeError` (fix UNVERIFIED on Linux).
 
 ### 4.2 Split reproduction
 
@@ -223,6 +223,54 @@ Baseline smoke results (plumbing only, 2 epochs):
 
 Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 23/30 and on MSE 0/30; vs B1 2/30 (`pearson_delta`), 5/30 (`top20_de_cosine`), 2/30 (MSE); vs B2 3/30, 11/30, 6/30; vs B3 (17 combos) 0/17 on all three metrics.
 
+## 11b. Full run (Linux, tag `full`, GTX 1080 Ti 11.7 GB) — PASSED
+
+| Run | Epochs run (max 1000) | Elapsed | Seconds per epoch | Saved | Notes |
+|---|---|---|---|---|---|
+| Notebook 02 (Norman, main) | 570 (early stop) | 4,579.95 s (1 h 16 min 20 s) | 8.035 | `saved: true` | `reloaded: false`; `gpu_memory_fraction: 0.5`; `jax_platform: "cpu"`; device `cuda` |
+| Notebook 03 (independent analysis) | - | short | - | - | loaded `checkpoints/full/notebook02_norman/model.pt`; all tables + 4 figures; `notebook03_effect_size.csv` present |
+| Notebook 01 (Kang) | 390 (early stop) | 865.11 s (14 min 25 s) | 2.218 | `saved: true` | `reloaded: false`; trained from scratch with the Kang tutorial config |
+
+Notebook 02 by split (source: `results/tables/runs/full/notebook02_metrics_grouped_by_split.csv`):
+
+| Split | n perts | pearson_mean | pearson_delta | mse | top20_de_pearson | top20_de_cosine |
+|---|---|---|---|---|---|---|
+| seen | 20 | 0.9873 | 0.4164 | 0.00825 | 0.9562 | 0.7267 |
+| unseen | 10 | 0.9866 | 0.1998 | 0.00941 | 0.9477 | 0.6164 |
+
+Authors' tutorial reference (author-reported): seen pearson_delta 0.3944, top20_de_cosine 0.7186; unseen pearson_delta 0.1521, top20_de_cosine 0.6096. Same range, not identical; not a reproduction claim.
+
+Notebook 02 by group (also the CellDISECT rows of `notebook03_method_comparison.csv`):
+
+| Group | n perts | pearson_mean | pearson_delta | mse | top20_de_pearson | top20_de_cosine |
+|---|---|---|---|---|---|---|
+| seen single | 8 | 0.9917 | 0.2917 | 0.00453 | 0.9549 | 0.5426 |
+| seen combo | 12 | 0.9843 | 0.4995 | 0.01072 | 0.9571 | 0.8495 |
+| unseen single | 5 | 0.9898 | 0.0840 | 0.00648 | 0.9735 | 0.4437 |
+| unseen combo | 5 | 0.9834 | 0.3155 | 0.01234 | 0.9219 | 0.7890 |
+
+Notebook 03 win counts (CellDISECT better than baseline, source: `notebook03_win_counts.csv`):
+
+| Baseline | n compared | pearson_delta | top20_de_cosine | mse |
+|---|---|---|---|---|
+| B0 control | 30 | not comparable (NaN) | 28/30 (93%) | 9/30 (30%) |
+| B1 mean delta | 30 | 6/30 (20%) | 16/30 (53%) | 4/30 (13%) |
+| B2 random delta (mean of 5) | 30 | 14/30 (47%) | 23/30 (77%) | 13/30 (43%) |
+| B3 additive (combos only) | 17 | 0/17 (0%) | 1/17 (6%) | 0/17 (0%) |
+
+Effect size (predicted/true delta norm; 1 = correct size): CellDISECT 1.269 (seen single), 0.932 (seen combo), 1.290 (unseen single), 0.786 (unseen combo); B1 1.051, 0.549, 1.081, 0.523; B3 1.053 (seen combo), 0.817 (unseen combo).
+
+Notebook 01 (Kang), CD14 Mono ctrl -> stimulated (source: `notebook01_kang_metrics.csv`):
+
+| Method | Gene set | n genes | Pearson | Delta Pearson |
+|---|---|---|---|---|
+| CellDISECT | all genes | 5,000 | 0.9286 | 0.8268 |
+| CellDISECT | top-20 DE (by \|true delta\|) | 20 | 0.7904 | 0.8934 |
+| B0 control (no change) | all genes | 5,000 | 0.7539 | NaN |
+| B0 control (no change) | top-20 DE (by \|true delta\|) | 20 | -0.2106 | NaN |
+
+Key finding: CellDISECT beats the no-change baseline (top-20 DE direction 93%) and the random-delta baseline (77% on top-20 DE cosine), but it does not beat the simple mean-delta baseline B1 overall, and the additive baseline B3 is stronger on combinations. `pearson_mean` is high for every method (0.97-0.99).
+
 ## 12. Problems found and how they were handled
 
 | Problem | Handling | Status |
@@ -232,7 +280,8 @@ Win counts (model better than baseline, smoke run): vs B0 on `top20_de_cosine` 2
 | Dense counts layer (1.71 GB) out-of-memory on filter; `read_h5ad(backed='r')` also loads it | chunked h5py read into sparse CSR; split values and `data_inspection.json` unchanged | PASSED |
 | IPython 8.23 vs typing_extensions 4.5.0 (`TypeAliasType`) | pin ipython 8.12.3, ipykernel 6.25.0 | PASSED |
 | `model.history_` is a dict, not DataFrame | notebooks handle both | PASSED |
-| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. full GenePT dict: pickle 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. On the Linux pilot `saved: true` | FAILED on Windows; save PASSED on Linux; load UNVERIFIED |
+| `model.save()` MemoryError on this laptop | scvi `save()` pickles `init_params_` incl. full GenePT dict: pickle 877,504,448 bytes; model.pt about 0.9 GB. Added `CELLDISECT_SAVE_MODEL` flag + `try/except MemoryError` guard. On Linux: pilot and full saves PASSED (`saved: true`), and notebook 03 loaded `checkpoints/full/notebook02_norman/model.pt` for the effect-size check (PASSED) | FAILED on Windows; save and load PASSED on Linux |
+| `gdown --kang` failed on gdown 7.0.0 (`fuzzy` argument) | Kang file obtained by a separate download on Linux; checked by size and SHA256 (544,912,376 bytes; `f04d4d31...`); script retries without `fuzzy` on `TypeError` | Kang data PASSED; script fix UNVERIFIED on Linux |
 | Two novel metric tests failed | test data was wrong (narrow gene baseline range; non-linear log1p scaling); tests fixed, metrics untouched; 6/6 pass | PASSED |
 | Code review fixes (baselines, data prep, visualization, notebooks) | matched control sampling; B2 5 draws; B3 combos only; chunked sparse reads; shared helpers; tests added | PASSED (18 tests, byte-identical data inspection JSON) |
 
@@ -258,39 +307,38 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
   - `18358e6` Initial local snapshot of the CellDISECT exploration for transfer to the Linux GPU machine.
   - `7008dc5` Update interim reports and docs with smoke baseline numbers and code review fixes.
   - `896fc4e` Add transfer checklist for Linux GPU handoff.
-  - Later commits up to `fa4f175` (2026-12-21): CPU JAX on Linux, tracked `tools/verify_env.py`, GPU/CPU resource caps in the notebooks, pilot results in the reports, tmux full-run commands in the guides, the Kang plan and Kang check steps, docs updates.
+  - Later commits up to `f7008bb` (2026-12-21): CPU JAX on Linux, tracked `tools/verify_env.py`, GPU/CPU resource caps in the notebooks, pilot results in the reports, tmux full-run commands in the guides, the Kang plan and Kang check steps, docs updates; `f7008bb` adds the full-run results (tables, figures, executed notebooks, data/CHECKSUMS.md Kang line) from the Linux machine.
+- This update (2026-12-22, Windows): full-run numbers in the reports and docs, `gdown --kang` fallback fix in `src/download_data.py`, bundle rebuilt at the newest commit on `main`.
 - `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), `tools/*` (except `tools/verify_env.py`), tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
-- Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (built with `HEAD --branches --tags` at the newest commit on `main`), `git bundle verify` OK.
+- Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (built with `HEAD --branches --tags` at the newest commit on `main`), `git bundle verify` OK (rebuilt after commit `f7008bb` and after the report/docs update of 2026-12-22).
 - `docs/transfer_checklist.md` added with bundle path, verification steps, pilot/full commands, 2-hour authorization rule, output-copy rules. Ships inside the bundle.
 
-## 15. Pending work (Linux GPU machine)
+## 15. Done on the Linux GPU machine
 
-1. Linux: back up the executed pilot notebooks, `git checkout -- notebooks/`, `git pull origin main`; run `tools/verify_env.py` and `python -m pip check`.
-2. Short capped pilot rerun to confirm the CPU JAX default and resource caps (GPU memory 50%, 4 CPU threads).
-3. Ask the user for authorization for the full run (projected upper bound 2 h 13 min from the pilot rate; about 1 h 16 min with early stopping at epoch 568).
-4. Full run: `CELLDISECT_RUN_TAG=full CELLDISECT_MAX_EPOCHS=1000`, notebooks 02 and 03.
-5. Copy back only small outputs (CSV/JSON/PNG/executed notebooks), and confirm `notebook03_effect_size.csv` (load path).
-6. Try Kang download (`--kang`), run notebook 01 if available.
-7. Update `reports/technical_report.md`, `reports/final_research_summary.md`, `docs/limitations.md`, `README.md` with the full-run numbers.
+1. Updated the clone, ran `tools/verify_env.py`, `pip check` and `pytest` (18 passed).
+2. Full run notebook 02 + notebook 03 with tag `full` and the resource caps active: early stop at epoch 570, 4,579.95 s, 8.03 s/epoch, `saved: true`; notebook 03 loaded the checkpoint and wrote all tables and figures (PASSED).
+3. Kang file downloaded by a separate route (544,912,376 bytes, SHA256 recorded); notebook 01 full run: early stop at epoch 390, 865.11 s, 2.22 s/epoch, `saved: true`, metrics and figure written (PASSED).
+4. Small outputs copied back and committed in `f7008bb`.
+5. Reports and docs updated on Windows with the real numbers (this update); bundle rebuilt.
 
-## 16. Key limitations (current stage)
+## 16. Key limitations (final)
 
-- No tutorial-config run yet; only a 2-epoch Windows smoke test and a 10-epoch Linux modified pilot (79.8 s, 7.98 s/epoch on a GTX 1080 Ti). Every quality claim about CellDISECT on Norman is UNVERIFIED until the full run on Linux.
-- `model.save()` failed on Windows (MemoryError) and passed on the Linux pilot (`saved: true`). Reload and the effect-size check are UNVERIFIED (`reloaded: false`).
-- Kang notebook not run (data not downloaded; UNVERIFIED).
-- JAX runs on CPU on both machines (CellDISECT does not run JAX compute); the old CUDA JAX install command was broken and is removed. The rewritten Linux setup script is UNVERIFIED until run on Linux.
-- The Linux pilot ran on the old clone without the resource caps; a short capped rerun is UNVERIFIED.
 - Small unseen groups (n=5 single, n=5 combo); one random split (seed 42); only 20 of 222 training perturbations evaluated as seen.
-- One cell line (Norman K562); no cell-type covariate.
-- `pearson_mean` is not a perturbation-effect metric (B0 scores 0.97-0.99).
+- One cell line for the main analysis (Norman K562); no cell-type covariate.
+- `pearson_mean` is not a perturbation-effect metric (B0 scores 0.973-0.994 in the full run).
 - `pearson_delta` is NaN for B0 (zero delta has no correlation).
-- Pearson delta and cosine ignore effect size (scale-insensitive).
+- Pearson delta and cosine ignore effect size (scale-insensitive); MSE and the delta-norm ratio do not.
 - Top-20 DE genes chosen with ground truth (oracle selection flatters all methods).
-- Paper is a preprint; author-reported claims not peer reviewed and not reproduced here.
+- CellDISECT does not beat the mean-delta baseline B1 on delta metrics overall (6/30 on `pearson_delta`, 4/30 on `mse`), and loses to the additive baseline B3 on combinations (0/17 on `pearson_delta` and `mse`, 1/17 on `top20_de_cosine`). Unseen single-gene perturbations are the weakest group (`pearson_delta` 0.084; 0/5 wins against B1).
+- Effect sizes: CellDISECT is close to the true norm (0.79-1.29) but inflates single-gene effects; B1 shrinks combination effects to about half.
+- Kang (notebook 01): trained from scratch with the Kang tutorial config, top-20 DE genes by |true delta| instead of Wilcoxon DEGs, `train_plan_experimental` not passed, B0 baseline only, one split and one comparison.
+- `model.save()` failed on Windows (MemoryError); save and load PASSED on Linux.
+- JAX runs on CPU on both machines (CellDISECT does not run JAX compute); the full run recorded `jax_platform: "cpu"` and `gpu_memory_fraction: 0.5`. The rewritten Linux setup script was not run from a clean environment (UNVERIFIED).
+- Paper is a preprint; author-reported claims are not peer reviewed and not reproduced here.
 
 ## 17. Evidence ledger
 
-- PASSED: environment build + verification; data download sizes + SHA256; 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run (baselines B0-B3, win counts, failure table) with effect-size step skipped; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch, GTX 1080 Ti, notebooks 02 + 03 executed); checkpoint save on Linux (`saved: true`).
-- UNVERIFIED: rewritten Linux setup script and `tools/verify_env.py` on Linux; checkpoint load and effect-size check; short capped pilot rerun; full run; model-vs-baseline conclusions; Kang notebook.
-- FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (broken, removed).
+- PASSED: environment build + verification; data download sizes + SHA256 (Norman, GenePT, Kang); 17/17 split checks; 18/18 tests on Windows and on Linux; notebook 02 smoke run end-to-end; notebook 03 smoke run; baseline code review fixes; metric cross-check vs official; B0 NaN pearson_delta; Linux pilot (10 epochs, 79.8 s, 7.98 s/epoch, GTX 1080 Ti); Linux full run notebook 02 (570 epochs, 4,579.95 s, 8.03 s/epoch, `saved: true`, caps active); notebook 03 full run (checkpoint load, effect-size table, 4 figures); notebook 01 Kang full run (file present, 390 epochs, 865.11 s, 2.22 s/epoch, `saved: true`, metrics, figure).
+- UNVERIFIED: clean-environment run of the rewritten `scripts/setup_linux.sh`; `gdown --kang` fallback fix on Linux.
+- FAILED: `model.save()` on the Windows laptop (MemoryError); old CUDA JAX install command (broken, removed); `gdown --kang` on gdown 7.0.0 (`fuzzy` argument).
 - BLOCKED: none.

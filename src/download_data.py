@@ -150,7 +150,12 @@ def main() -> int:
         else:
             try:
                 import gdown  # type: ignore
-                gdown.download(f"https://drive.google.com/uc?export=download&id={KANG_DRIVE_ID}", str(kdest), quiet=False, fuzzy=True)
+                url = f"https://drive.google.com/uc?export=download&id={KANG_DRIVE_ID}"
+                try:
+                    gdown.download(url, str(kdest), quiet=False, fuzzy=True)
+                except TypeError:
+                    # gdown 7.0.0 removed the fuzzy keyword argument
+                    gdown.download(url, str(kdest), quiet=False)
             except Exception as exc:  # noqa: BLE001
                 print(f"  Kang download failed: {exc}")
         if not kdest.exists():
