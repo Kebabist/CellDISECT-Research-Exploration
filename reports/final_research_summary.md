@@ -47,6 +47,7 @@ Objectives: (1) reproduce the official perturbation tutorial faithfully; (2) eva
 - Protocol fixed before the full run: `docs/experiment_protocol.md`; config: `configs/experiment.yaml`.
 - Tutorial configuration unchanged: 2 layers, 128 hidden, latents 32+32, dropout 0.1, batch 256, up to 1000 epochs, early stopping patience 6, lr 0.003.
 - Baselines: B0 no change; B1 mean training delta; B2 random same-type training delta (5 fixed draws per perturbation); B3 additive single-gene deltas for combos only (train-only singles, fallback mean single delta). Defined in log1p space, use the same 500 source control cells as the model, and pass through the official metric function.
+- B3 audit note: B3 uses only training single-gene deltas, so no evaluation or holdout deltas enter the prediction (no leakage). If a combo contains a single gene without a measured training single delta, B3 uses the mean training single delta for that gene.
 - Run labels: `smoke` = smoke test only; `pilot` = modified pilot (10 epochs); `full` = tutorial-config run. The full run was authorized by the user after the pilot projection (2 h 13 min upper bound).
 - Kang notebook 01: trained from scratch with the Kang tutorial config (`weighted_classifier=True`, `cell_type_included=True`, split `split_CD14 Mono`); top-20 DE genes by |true delta| instead of Wilcoxon DEGs (documented deviation).
 

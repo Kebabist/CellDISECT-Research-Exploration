@@ -170,6 +170,8 @@ Source: `results/tables/runs/full/notebook03_*.csv`, `notebook03_summary.json`, 
 
 B0 `pearson_delta` is NaN because the predicted delta is constant zero (no correlation). B3 has no rows for single-gene perturbations (definition).
 
+B3 audit note: B3 uses only training single-gene deltas, so no evaluation or holdout deltas enter the prediction (no leakage). If a combo contains a single gene without a measured training single delta, B3 uses the mean training single delta for that gene.
+
 ### 9.2 Win counts (CellDISECT better than baseline on the same perturbation)
 
 | Baseline | n compared | pearson_delta | top20_de_cosine | mse |

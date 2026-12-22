@@ -120,7 +120,7 @@ tools/envs/celldisect/python.exe -m pytest tests -q
 
 - `tests/test_metrics.py`: independent metric code vs official `perturbation_metrics` on random data (all five metrics, rtol 1e-9), perfect prediction, no-change baseline (NaN pearson_delta, cosine 0, high pearson_mean), scale-insensitivity of Pearson-delta and cosine, manual MSE.
 - `tests/test_data_integrity.py`: label normalisation, integer counts, non-empty cells, split sizes and holdout lists vs the tutorial, no holdout leakage into training, embeddings present for all atomic genes, zero control embedding.
-- A small toy-dataset block in `tests/test_metrics.py` checks the tutorial comparison helper, the baseline definitions (control sampling matches the model, B3 combos only and equal to the additive delta, B2 deterministic draws), and the figure helpers in `src/visualization.py`.
+- A small toy-dataset block in `tests/test_metrics.py` checks the tutorial comparison helper, the baseline definitions (control sampling matches the model, B3 combos only and equal to the additive delta, B2 deterministic draws), and the figure helpers in `src/visualization.py`. B3 audit note: B3 uses only training single-gene deltas (no leakage); unseen single genes use the mean training single delta.
 
 ## 7. Moving code between machines
 
