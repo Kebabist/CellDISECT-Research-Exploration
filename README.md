@@ -68,8 +68,8 @@ Data (`data/`), model checkpoints (`checkpoints/`), the local environment and `r
 Training needs a Linux GPU machine; setup, data inspection and tests also run on Windows. Use the lock files (`environment.yml`, `requirements-lock.txt`) rather than newer package versions.
 
 ```bash
-git clone https://github.com/Kebabist/CellDISECT-Research-Exploration.git
-cd CellDISECT-Research-Exploration
+git clone https://github.com/Kebabist/celldisect-baseline-audit.git
+cd celldisect-baseline-audit
 bash scripts/setup_linux.sh          # Windows (Git Bash): bash scripts/setup_windows.sh
 source "$(conda info --base)/etc/profile.d/conda.sh" && conda activate celldisect
 python tools/verify_env.py
