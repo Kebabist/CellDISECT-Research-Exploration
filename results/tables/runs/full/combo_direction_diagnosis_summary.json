@@ -1,0 +1,382 @@
+{
+  "run_tag": "full",
+  "checkpoint": "/home/hadip1/work/CellDISECT-Research-Exploration/checkpoints/full/notebook02_norman",
+  "inference_only": true,
+  "predicted_perturbations": 46,
+  "control_profile_max_abs_diff": 0.0,
+  "consistency_vs_committed_tables": {
+    "max_abs_diff_pd_model_vs_committed": 0.00960293,
+    "max_abs_diff_pd_B3_vs_committed": 0.0
+  },
+  "group_summary": {
+    "seen_combo": {
+      "n": 12,
+      "true_l2_mean": 7.2611,
+      "true_l2_median": 7.3188,
+      "model_l2_mean": 6.3851,
+      "model_l2_median": 6.5026,
+      "model_ratio_mean": 0.9344,
+      "model_ratio_median": 0.9282,
+      "B3_l2_mean": 7.6926,
+      "B3_l2_median": 7.689,
+      "pd_model_mean": 0.4995,
+      "pd_model_median": 0.5292,
+      "pd_B3_mean": 0.9212,
+      "pd_B3_median": 0.9447,
+      "pd_model_add_mean": 0.264,
+      "pd_model_add_median": 0.2703,
+      "pd_oracle_add_mean": 0.9306,
+      "pd_oracle_add_median": 0.9447,
+      "cos_model_true_mean": 0.4461,
+      "cos_model_true_median": 0.4716,
+      "cos_B3_true_mean": 0.9219,
+      "cos_B3_true_median": 0.9456,
+      "top20_cos_model_mean": 0.8481,
+      "top20_cos_model_median": 0.8767,
+      "top20_cos_B3_mean": 0.9625,
+      "top20_cos_B3_median": 0.9796,
+      "top20_overlap_model_mean": 5.0833,
+      "top20_overlap_model_median": 5.5,
+      "top20_overlap_B3_mean": 13.0833,
+      "top20_overlap_B3_median": 14.0,
+      "cos_model_B3_mean": 0.4195,
+      "cos_model_B3_median": 0.4982,
+      "cos_model_vs_model_add_mean": 0.9295,
+      "cos_model_vs_model_add_median": 0.9301,
+      "relnorm_model_vs_model_add_mean": 0.4445,
+      "relnorm_model_vs_model_add_median": 0.4498,
+      "cos_model_vs_mean_single_mean": 0.1389,
+      "cos_model_vs_mean_single_median": 0.1508,
+      "top20_true_wrong_sign_mean": 0.75,
+      "top20_true_wrong_sign_median": 0.0,
+      "top20_true_missed_mean": 14.9167,
+      "top20_true_missed_median": 14.5,
+      "top20_false_positive_mean": 14.9167,
+      "top20_false_positive_median": 14.5,
+      "top20_true_sse_mean": 6.5003,
+      "top20_true_sse_median": 3.8076,
+      "model_beats_B3_pearson_delta": 0,
+      "model_add_beats_model_pearson_delta": 0,
+      "model_beats_model_add_pearson_delta": 12
+    },
+    "unseen_combo": {
+      "n": 5,
+      "true_l2_mean": 7.1871,
+      "true_l2_median": 6.8445,
+      "model_l2_mean": 5.4939,
+      "model_l2_median": 5.4759,
+      "model_ratio_mean": 0.7834,
+      "model_ratio_median": 0.7983,
+      "B3_l2_mean": 6.1439,
+      "B3_l2_median": 6.2178,
+      "pd_model_mean": 0.3141,
+      "pd_model_median": 0.2686,
+      "pd_B3_mean": 0.9327,
+      "pd_B3_median": 0.9309,
+      "pd_model_add_mean": 0.1406,
+      "pd_model_add_median": 0.0377,
+      "pd_oracle_add_mean": 0.9478,
+      "pd_oracle_add_median": 0.9497,
+      "cos_model_true_mean": 0.2516,
+      "cos_model_true_median": 0.1866,
+      "cos_B3_true_mean": 0.9341,
+      "cos_B3_true_median": 0.9317,
+      "top20_cos_model_mean": 0.7902,
+      "top20_cos_model_median": 0.8403,
+      "top20_cos_B3_mean": 0.9826,
+      "top20_cos_B3_median": 0.9905,
+      "top20_overlap_model_mean": 3.8,
+      "top20_overlap_model_median": 3.0,
+      "top20_overlap_B3_mean": 14.0,
+      "top20_overlap_B3_median": 14.0,
+      "cos_model_B3_mean": 0.2878,
+      "cos_model_B3_median": 0.224,
+      "cos_model_vs_model_add_mean": 0.9572,
+      "cos_model_vs_model_add_median": 0.949,
+      "relnorm_model_vs_model_add_mean": 0.4373,
+      "relnorm_model_vs_model_add_median": 0.4483,
+      "cos_model_vs_mean_single_mean": 0.1043,
+      "cos_model_vs_mean_single_median": 0.1694,
+      "top20_true_wrong_sign_mean": 1.2,
+      "top20_true_wrong_sign_median": 1.0,
+      "top20_true_missed_mean": 16.2,
+      "top20_true_missed_median": 17.0,
+      "top20_false_positive_mean": 16.2,
+      "top20_false_positive_median": 17.0,
+      "top20_true_sse_mean": 8.6671,
+      "top20_true_sse_median": 7.0846,
+      "model_beats_B3_pearson_delta": 0,
+      "model_add_beats_model_pearson_delta": 0,
+      "model_beats_model_add_pearson_delta": 5
+    },
+    "all_combo": {
+      "n": 17,
+      "true_l2_mean": 7.2393,
+      "true_l2_median": 7.2376,
+      "model_l2_mean": 6.123,
+      "model_l2_median": 6.1062,
+      "model_ratio_mean": 0.89,
+      "model_ratio_median": 0.8855,
+      "B3_l2_mean": 7.2371,
+      "B3_l2_median": 6.9538,
+      "pd_model_mean": 0.445,
+      "pd_model_median": 0.4621,
+      "pd_B3_mean": 0.9246,
+      "pd_B3_median": 0.9314,
+      "pd_model_add_mean": 0.2277,
+      "pd_model_add_median": 0.2223,
+      "pd_oracle_add_mean": 0.9357,
+      "pd_oracle_add_median": 0.9455,
+      "cos_model_true_mean": 0.3889,
+      "cos_model_true_median": 0.4023,
+      "cos_B3_true_mean": 0.9255,
+      "cos_B3_true_median": 0.9321,
+      "top20_cos_model_mean": 0.8311,
+      "top20_cos_model_median": 0.8643,
+      "top20_cos_B3_mean": 0.9684,
+      "top20_cos_B3_median": 0.9821,
+      "top20_overlap_model_mean": 4.7059,
+      "top20_overlap_model_median": 5.0,
+      "top20_overlap_B3_mean": 13.3529,
+      "top20_overlap_B3_median": 14.0,
+      "cos_model_B3_mean": 0.3808,
+      "cos_model_B3_median": 0.4405,
+      "cos_model_vs_model_add_mean": 0.9376,
+      "cos_model_vs_model_add_median": 0.9408,
+      "relnorm_model_vs_model_add_mean": 0.4424,
+      "relnorm_model_vs_model_add_median": 0.4483,
+      "cos_model_vs_mean_single_mean": 0.1287,
+      "cos_model_vs_mean_single_median": 0.1694,
+      "top20_true_wrong_sign_mean": 0.8824,
+      "top20_true_wrong_sign_median": 0.0,
+      "top20_true_missed_mean": 15.2941,
+      "top20_true_missed_median": 15.0,
+      "top20_false_positive_mean": 15.2941,
+      "top20_false_positive_median": 15.0,
+      "top20_true_sse_mean": 7.1376,
+      "top20_true_sse_median": 4.6111,
+      "model_beats_B3_pearson_delta": 0,
+      "model_add_beats_model_pearson_delta": 0,
+      "model_beats_model_add_pearson_delta": 17
+    }
+  },
+  "pairwise_mean_cosine_between_combo_deltas": {
+    "model": 0.6421,
+    "B3": 0.5924,
+    "true": 0.5835
+  },
+  "top_genes_by_sse": [
+    {
+      "gene": "ENSG00000261758",
+      "sse": 17.4961,
+      "mean_abs_err": 1.0074,
+      "in_true_top20": 0,
+      "in_model_top20": 17,
+      "false_positive": 17,
+      "wrong_sign": 0
+    },
+    {
+      "gene": "ENSG00000101200",
+      "sse": 14.9642,
+      "mean_abs_err": 0.5886,
+      "in_true_top20": 0,
+      "in_model_top20": 5,
+      "false_positive": 5,
+      "wrong_sign": 0
+    },
+    {
+      "gene": "ENSG00000197061",
+      "sse": 14.2206,
+      "mean_abs_err": 0.8705,
+      "in_true_top20": 14,
+      "in_model_top20": 0,
+      "false_positive": 0,
+      "wrong_sign": 8
+    },
+    {
+      "gene": "ENSG00000259687",
+      "sse": 12.1194,
+      "mean_abs_err": 0.8385,
+      "in_true_top20": 0,
+      "in_model_top20": 16,
+      "false_positive": 16,
+      "wrong_sign": 0
+    },
+    {
+      "gene": "ENSG00000130656",
+      "sse": 10.6726,
+      "mean_abs_err": 0.6617,
+      "in_true_top20": 8,
+      "in_model_top20": 12,
+      "false_positive": 4,
+      "wrong_sign": 1
+    },
+    {
+      "gene": "ENSG00000187514",
+      "sse": 9.4626,
+      "mean_abs_err": 0.6374,
+      "in_true_top20": 12,
+      "in_model_top20": 0,
+      "false_positive": 0,
+      "wrong_sign": 0
+    },
+    {
+      "gene": "ENSG00000187837",
+      "sse": 9.3752,
+      "mean_abs_err": 0.6383,
+      "in_true_top20": 2,
+      "in_model_top20": 3,
+      "false_positive": 2,
+      "wrong_sign": 0
+    },
+    {
+      "gene": "ENSG00000101353",
+      "sse": 8.2497,
+      "mean_abs_err": 0.6832,
+      "in_true_top20": 0,
+      "in_model_top20": 14,
+      "false_positive": 14,
+      "wrong_sign": 0
+    },
+    {
+      "gene": "ENSG00000099901",
+      "sse": 7.9269,
+      "mean_abs_err": 0.5852,
+      "in_true_top20": 13,
+      "in_model_top20": 0,
+      "false_positive": 0,
+      "wrong_sign": 0
+    },
+    {
+      "gene": "ENSG00000232677",
+      "sse": 7.8776,
+      "mean_abs_err": 0.6791,
+      "in_true_top20": 0,
+      "in_model_top20": 13,
+      "false_positive": 13,
+      "wrong_sign": 0
+    }
+  ],
+  "top_genes_by_false_positive_top20": [
+    {
+      "gene": "ENSG00000261758",
+      "false_positive": 17,
+      "in_model_top20": 17,
+      "in_true_top20": 0,
+      "sse": 17.4961
+    },
+    {
+      "gene": "ENSG00000259687",
+      "false_positive": 16,
+      "in_model_top20": 16,
+      "in_true_top20": 0,
+      "sse": 12.1194
+    },
+    {
+      "gene": "ENSG00000101353",
+      "false_positive": 14,
+      "in_model_top20": 14,
+      "in_true_top20": 0,
+      "sse": 8.2497
+    },
+    {
+      "gene": "ENSG00000261519",
+      "false_positive": 14,
+      "in_model_top20": 14,
+      "in_true_top20": 0,
+      "sse": 6.497
+    },
+    {
+      "gene": "ENSG00000232677",
+      "false_positive": 13,
+      "in_model_top20": 13,
+      "in_true_top20": 0,
+      "sse": 7.8776
+    },
+    {
+      "gene": "ENSG00000157150",
+      "false_positive": 13,
+      "in_model_top20": 13,
+      "in_true_top20": 0,
+      "sse": 5.4396
+    },
+    {
+      "gene": "ENSG00000108821",
+      "false_positive": 12,
+      "in_model_top20": 12,
+      "in_true_top20": 0,
+      "sse": 7.8352
+    },
+    {
+      "gene": "ENSG00000213931",
+      "false_positive": 11,
+      "in_model_top20": 13,
+      "in_true_top20": 2,
+      "sse": 5.9962
+    },
+    {
+      "gene": "ENSG00000144908",
+      "false_positive": 11,
+      "in_model_top20": 11,
+      "in_true_top20": 0,
+      "sse": 4.8973
+    },
+    {
+      "gene": "ENSG00000117318",
+      "false_positive": 10,
+      "in_model_top20": 11,
+      "in_true_top20": 1,
+      "sse": 3.4651
+    }
+  ],
+  "top_genes_by_wrong_sign_in_true_top20": [
+    {
+      "gene": "ENSG00000197061",
+      "wrong_sign": 8,
+      "in_true_top20": 14,
+      "sse": 14.2206
+    },
+    {
+      "gene": "ENSG00000130656",
+      "wrong_sign": 1,
+      "in_true_top20": 8,
+      "sse": 10.6726
+    },
+    {
+      "gene": "ENSG00000166803",
+      "wrong_sign": 1,
+      "in_true_top20": 1,
+      "sse": 5.5206
+    },
+    {
+      "gene": "ENSG00000198830",
+      "wrong_sign": 1,
+      "in_true_top20": 1,
+      "sse": 4.4049
+    },
+    {
+      "gene": "ENSG00000134333",
+      "wrong_sign": 1,
+      "in_true_top20": 3,
+      "sse": 3.5065
+    },
+    {
+      "gene": "ENSG00000100316",
+      "wrong_sign": 1,
+      "in_true_top20": 2,
+      "sse": 3.1665
+    },
+    {
+      "gene": "ENSG00000160932",
+      "wrong_sign": 1,
+      "in_true_top20": 4,
+      "sse": 2.4897
+    },
+    {
+      "gene": "ENSG00000101439",
+      "wrong_sign": 1,
+      "in_true_top20": 1,
+      "sse": 1.9615
+    }
+  ]
+}
