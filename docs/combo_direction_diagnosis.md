@@ -1,43 +1,51 @@
 # Combo direction diagnosis (inference only)
 
-Status: DONE (2026-12-22). The combo direction diagnosis ran on the Linux GPU machine and the results were pushed to `origin/main` as commit `c78c6e8` (`Add full-run combo direction diagnosis results`): 3 output files under `results/tables/runs/full/`. The checkpoint `checkpoints/full/notebook02_norman/model.pt` exists only on the Linux GPU machine (about 0.9 GB, not tracked by git). The Windows laptop has only about 2.4 GB free RAM, too little for the checkpoint and data, so the run itself is not re-run here.
+Status: DONE (2026-12-22; checkpoint inference on the Linux GPU machine, commit `c02ff74`; gene-level follow-up added in commit `a2fb7ff`). Related files: `scripts/diagnose_combo_direction.py`, `scripts/gene_followup.py`, outputs in `results/tables/runs/full/combo_direction_diagnosis*` and `combo_diagnosis_gene_followup.csv`, summary figure `reports/fig_combo_direction.png`.
 
-Consistency check against the committed full-run tables (from `combo_direction_diagnosis_summary.json`): `max_abs_diff_pd_B3_vs_committed` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096 (small residual from inference sampling; the model's `predict_perturbations` uses 500 sampled control cells and is not bitwise deterministic across runs). The anchor is correct; the model residual is sampling noise, not an anchor error.
+## Purpose
 
-Purpose: explain why CellDISECT combo predictions have weak direction accuracy compared with the additive baseline B3, and which genes drive the direction errors. The script uses inference only (no training) and the saved full-run checkpoint. It also tests whether model combos behave like simple sums of the model's own single-gene predictions.
+Explain why CellDISECT's combination predictions have weak direction accuracy compared with the additive single-gene baseline B3, and which genes drive the direction errors. The analysis uses inference only (no training) and the saved full-run checkpoint `checkpoints/full/notebook02_norman/model.pt` (about 0.9 GB, not tracked by git). It also tests whether model combos behave like simple sums of the model's own single-gene predictions.
 
-## Run on the Linux GPU machine
+## Method
 
-First pull the commit that adds this script, then run:
+- Scope: the 17 evaluated combinations (12 seen, 5 unseen) and the component single genes.
+- Model predictions come from `predict_perturbations` with the notebook 02 control anchor (500 sampled control cells, seed 0). B3 is recomputed from training single-gene deltas with the same anchor (the B3 definition in `src/evaluation.py`; unseen components use the mean training single delta).
+- True combo deltas are the held-out data deltas (`adata` minus the control anchor), as in notebook 03.
+- Per combo, the script computes: model and B3 `pearson_delta`; top-20 DE overlap with the true delta; counts of missed true top-20 genes, false-positive genes (model top-20 genes that are not true top-20) and wrong-sign genes; and metrics of the model prediction against the sum of the model's own component single-gene deltas (relative norm and cosine).
+- Gene-level tables: top 25 genes by squared error across combos (with false-positive and wrong-sign counts). `scripts/gene_followup.py` adds control expression, fraction of expressing control cells, CV, expression rank and a housekeeping-like flag for those genes.
+- The script does not write a full per-gene ranking, to keep the outputs small.
+
+## Consistency check against the committed notebook 03 tables
+
+From `combo_direction_diagnosis_summary.json`: `max_abs_diff_pd_B3_vs_committed` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096. The B3 anchor agrees exactly. The model residual is sampling noise: `predict_perturbations` uses 500 sampled control cells and is not bitwise deterministic across runs; it is not an anchor error. Per-combo diagnosis values can differ from the notebook 03 table by up to this residual; the per-perturbation tables quoted in the reports use notebook 03 values.
+
+## How to rerun (Linux GPU machine, checkpoint present)
 
 ```bash
-cd ~/work/CellDISECT-Research-Exploration
-git pull --ff-only origin main
-source "$(conda info --base)/etc/profile.d/conda.sh"
-conda activate celldisect
+cd CellDISECT-Research-Exploration
+source "$(conda info --base)/etc/profile.d/conda.sh" && conda activate celldisect
 export CELLDISECT_RUN_TAG=full
-ls -l checkpoints/full/notebook02_norman/model.pt
-mkdir -p logs
-python scripts/diagnose_combo_direction.py 2>&1 | tee logs/combo_direction_diagnosis.log
+python -m pytest tests -q
+python scripts/diagnose_combo_direction.py
+python scripts/gene_followup.py
 ```
 
-The script caps PyTorch GPU memory at 50% (same default as the notebooks), keeps JAX on CPU and uses 4 CPU threads. Expected time: a few minutes (data load plus inference for 17 combos and their component singles).
+The scripts cap PyTorch GPU memory at 50%, keep JAX on CPU and use 4 CPU threads. Runtime: a few minutes (data load plus inference for 17 combos and their component singles).
 
-## Outputs (under `results/tables/runs/full/`, gitignored)
-
-All outputs are small:
+## Outputs (under `results/tables/runs/full/`)
 
 - `combo_direction_diagnosis.csv`: 17 rows, one per combo (direction metrics, model vs B3, model vs sum of own singles, top-20 wrong-sign/missed/false-positive counts, missed and false-positive gene lists). About 10 KB.
 - `combo_direction_diagnosis_top_genes.csv`: 25 rows, top genes by squared error across combos, with false-positive and wrong-sign counts. About 3 KB.
-- `combo_direction_diagnosis_summary.json`: group means for seen/unseen/all combos, pairwise cosine values between combo deltas, top error/false-positive/wrong-sign genes, and the consistency check against the committed full-run tables. About 15 KB.
+- `combo_direction_diagnosis_summary.json`: group means for seen/unseen/all combos, pairwise cosines between combo deltas, top error/false-positive/wrong-sign genes, and the consistency check against the committed full-run tables. About 15 KB.
+- `combo_diagnosis_gene_followup.csv`: gene-level follow-up table for the top diagnosis genes.
 
-The script does not write a per-gene file or a full gene ranking, to keep the outputs small.
+Because `results/` is in `.gitignore`, the full-run outputs are added explicitly with `git add -f`.
 
-## Send the result back
+## Main findings
 
-Paste the block between `=== BEGIN PASTE BLOCK ===` and `=== END PASTE BLOCK ===` from the log, or copy the three small output files to Windows. The numbers then go into `reports/final_research_summary.md`, `reports/technical_report.md` and `reports/implementation_report.md`.
+See `reports/final_research_summary.md` section 8d and `reports/technical_report.md` section 9.5b for the tables and figures.
 
-## Consistency check
-
-- `max_abs_diff_pd_model_vs_committed` should be close to 0. If it is not, stop and report the value: checkpoint inference differs from the notebook 03 run.
-- `max_abs_diff_pd_B3_vs_committed` should be close to 0 only if notebook 03 was re-run after the baseline control anchor fix. If the committed table still uses the old all-control anchor, a difference of up to about 0.02 is expected.
+- Combo directions: the model's combo predictions are far from the true combo direction (cosine 0.39 vs 0.93 for B3) and overlap about 5 of the 20 true top-20 DE genes.
+- Model vs its own additive sum: the model's combo prediction has a relative norm of about 0.44 of the sum of its own component single-gene deltas, and model combo predictions are more similar to each other (pairwise cosine 0.64) than true combos are (0.58).
+- Gene errors: 12 of the top 25 error genes are false positives and 3 are wrong-sign genes. Of the 12 false-positive genes, 9 are low-expression, sparse and noisy and 3 are high-expression (HBZ, HIST1H1C, HBG2). Wrong-sign errors (15 events across 8 genes) are dominated by the histone gene HIST1H4C (`ENSG00000197061`: 8 wrong signs in the 14 combos where it is a true top-20 gene).
+- Limits: inference-only diagnosis on one checkpoint and one split. The gene-level patterns are statistical associations, not demonstrated biological mechanisms.

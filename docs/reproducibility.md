@@ -8,9 +8,9 @@ This document records how to rebuild the environment, get the data, and rerun ev
 - `celldisect==0.1.7` (PyPI; branch `main` of `Lotfollahi-lab/CellDISECT`), `scvi-tools==0.20.3`, `anndata==0.10.8`, `scanpy==1.11.5`, `numpy==1.26.4`, `jax==0.4.23`, `jaxlib==0.4.23`, `lightning==2.2.5`, `ray==2.9.3`.
 - Notebook stack: `ipython==8.12.3`, `ipykernel==6.25.0`, `nbconvert==7.17.2`, `nbformat`, `jupyter`.
 - `setuptools==80.10.2` (must be < 81: scvi-tools 0.20.3 imports `pkg_resources`).
-- Full list: `requirements-lock.txt` (253 lines) and `tools/pip-freeze.txt`.
+- Full list: `requirements-lock.txt` (261 lines). `tools/pip-freeze.txt` is a local freeze of the Windows environment and is not committed.
 
-### Windows (this laptop, D: only)
+### Windows (project-local conda under `tools/`)
 
 ```bash
 bash scripts/setup_windows.sh
@@ -121,33 +121,28 @@ tools/envs/celldisect/python.exe -m pytest tests -q
 - `tests/test_metrics.py`: independent metric code vs official `perturbation_metrics` on random data (all five metrics, rtol 1e-9), perfect prediction, no-change baseline (NaN pearson_delta, cosine 0, high pearson_mean), scale-insensitivity of Pearson-delta and cosine, manual MSE.
 - `tests/test_data_integrity.py`: label normalisation, integer counts, non-empty cells, split sizes and holdout lists vs the tutorial, no holdout leakage into training, embeddings present for all atomic genes, zero control embedding.
 - A small toy-dataset block in `tests/test_metrics.py` checks the tutorial comparison helper, the baseline definitions (control sampling matches the model, B3 combos only and equal to the additive delta, B2 deterministic draws), and the figure helpers in `src/visualization.py`. B3 audit note: B3 uses only training single-gene deltas (no leakage); unseen single genes use the mean training single delta.
+- Resource note: `tests/test_data_integrity.py` loads the full Norman h5ad (2.2 GB) and the GenePT embeddings in one Python process. It needs roughly 4-5 GB of free RAM. On a laptop with little free memory it can fail with `MemoryError` when other applications are open; close applications or run the file alone (`pytest tests/test_data_integrity.py -q`). Expected result: 18 passed.
 
-## 7. Moving code between machines
+## 7. Running on another machine
 
-The Windows laptop holds the source of truth. The code lives in the private GitHub repository `https://github.com/Kebabist/CellDISECT-Research-Exploration` (branch `main`); commit and push only when the user asks.
+The repository contains the source code, notebooks, configurations, tests and the small full-run tables and figures. Data, checkpoints and the local environment are not tracked. To rerun on a Linux GPU machine:
 
 ```bash
-# on Windows, after the user asks for a commit and push
-git add <files> && git commit -m "..."
-git push origin main
-
-# offline alternative: rebuild the bundle with HEAD (without HEAD a clone is empty)
-git bundle create D:/Disect/CellDISECT-Research-Exploration.bundle HEAD --branches --tags
-git bundle verify D:/Disect/CellDISECT-Research-Exploration.bundle
-
-# on the Linux machine (existing clone; the bundle is the offline alternative to GitHub)
-mkdir -p ~/pilot_backup && cp notebooks/02_*.ipynb notebooks/03_*.ipynb ~/pilot_backup/
-git status --short --branch
-git fetch origin main
-git log --oneline HEAD..origin/main
-git pull --ff-only origin main
-git log --oneline -3
-git rev-parse --short HEAD origin/main
+git clone https://github.com/Kebabist/CellDISECT-Research-Exploration.git
+cd CellDISECT-Research-Exploration
+bash scripts/setup_linux.sh
+source "$(conda info --base)/etc/profile.d/conda.sh" && conda activate celldisect
+python src/download_data.py --data-dir data          # add --kang for the Kang file
+python src/data_inspection.py --data-dir data
+python -m pytest tests -q
+# then run the notebooks as in section 4
 ```
 
-The back-up step keeps the local notebook outputs. The pull is fast-forward only and does not reset the notebooks: do not run `git checkout -- notebooks/` or `git reset --hard`. `checkpoints/` is not tracked by git, so the pull does not touch it. Expected: `HEAD` and `origin/main` print the same short hash, at least `da562cf` (Update reports and docs with full-run results). That commit changes only reports, docs, `README.md` and `src/download_data.py`, so the local notebook outputs stay. If `git pull --ff-only` fails, run `git status --short` and check which file has local changes.
+Notebook 03, `scripts/diagnose_combo_direction.py` and `scripts/gene_followup.py` need `checkpoints/full/notebook02_norman/model.pt` (about 0.9 GB). If the checkpoint is absent, notebook 02 trains it first (full run: about 1 h 16 min on a GTX 1080 Ti). Never commit data or checkpoints.
 
-A clone from the bundle sets `origin` to the bundle file; clone from GitHub to get the remote. Never move data, checkpoints or the environment. A commit or push needs explicit user approval.
+### Note on the baseline control-anchor fix (commit `9c3f5d1`)
+
+The first full-run tables anchored the baselines B1/B2/B3 to the mean of all control cells, while the model and B1's delta metric use 500 sampled control cells. After the fix in `src/evaluation.py` (commit `02baac3`), all baselines use the same sampled anchor as the model. Notebook 03 was re-run on the checkpoint (commit `9c3f5d1`) and `scripts/stats_uncertainty.py` was re-run on the new tables. Model rows are identical between the old full-run tables (`2ad9e52`) and `9c3f5d1`; the largest `pearson_delta` change is 0.0205 for B3, 0.0393 for B1 and 0.0643 for B2. The trained model and checkpoint are unchanged.
 
 ## 8. Output map
 
@@ -169,7 +164,18 @@ results/tables/runs/<tag>/
     notebook03_failure_analysis.csv         per-perturbation characteristics and gaps (notebook 03)
     notebook03_effect_size.csv              predicted/true delta norm ratios (notebook 03)
     notebook03_summary.json                 machine-readable summary for the report (notebook 03)
+    notebook03_stats_win_counts.csv         win rates with bootstrap and Wilson intervals (scripts/stats_uncertainty.py)
+    notebook03_stats_model_vs_baseline_gaps.csv  paired gaps and sign/Wilcoxon tests vs B1, B2 (scripts/stats_uncertainty.py)
+    notebook03_stats_model_vs_b3_gaps.csv   paired gaps and tests vs B3, combos only (scripts/stats_uncertainty.py)
+    notebook03_stats_combo_correlations.csv Spearman correlations across combos with permutation p (scripts/stats_uncertainty.py)
+    combo_direction_diagnosis.csv           17 combo rows: direction metrics, model vs B3, model vs own additive sum, gene error counts (scripts/diagnose_combo_direction.py)
+    combo_direction_diagnosis_top_genes.csv top 25 genes by squared error across combos (scripts/diagnose_combo_direction.py)
+    combo_direction_diagnosis_summary.json  group means, pairwise cosines, top genes, consistency check (scripts/diagnose_combo_direction.py)
+    combo_diagnosis_gene_followup.csv       control expression, CV, rank and housekeeping flag for top diagnosis genes (scripts/gene_followup.py)
 results/figures/runs/<tag>/*.png            figures
+reports/fig_combo_direction.png             summary figure of the combo direction diagnosis
 ```
+
+The `notebook03_stats_*.csv` tables are generated by `scripts/stats_uncertainty.py` from the notebook 03 tables and are tracked in git (`results/` is ignored, so they were added with `git add -f`). A rerun on the committed notebook 03 tables on 2026-12-23 reproduced all four files byte-identically.
 
 Only the `full` tag with early stopping and `CELLDISECT_MAX_EPOCHS=1000` is a tutorial-config run. `smoke` is a smoke test only. `pilot` is a modified pilot.
