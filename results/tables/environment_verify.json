@@ -1,0 +1,52 @@
+{
+  "python": "3.10.22",
+  "executable": "D:\\Disect\\CellDISECT-Research-Exploration\\tools\\envs\\celldisect\\python.exe",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "versions": {
+    "torch": "2.1.2+cu121",
+    "numpy": "1.26.4",
+    "anndata": "0.10.8",
+    "scanpy": "1.11.5",
+    "jax": "0.4.23",
+    "jaxlib": "0.4.23",
+    "scvi_tools": "0.20.3",
+    "celldisect": "0.1.7"
+  },
+  "checks": {
+    "torch_cuda_available": true,
+    "jax_gpu_available": false,
+    "jax_compute_ok": true,
+    "api_predict_perturbation": true,
+    "api_predict_perturbations": true,
+    "api_perturbation_metrics": true,
+    "api_predict_counterfactuals": true,
+    "metric_self_test_ok": true,
+    "smoke_setup_anndata_ok": true
+  },
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "total_vram_gb": 4.29,
+    "capability": "8.6",
+    "matmul_ok": true
+  },
+  "jax_devices": [
+    "TFRT_CPU_0"
+  ],
+  "signature_predict_perturbation": "(self, adata: anndata._core.anndata.AnnData, perturbation: str, source_perturbation: str, cats: List[str], perturbation_key: str, new_embeddings: Optional[dict] = None, n_samples_from_source: Optional[int] = None, seed: Optional[int] = 0, device: Union[str, torch.device, NoneType] = None, batch_size: Optional[int] = 256, source_adata: Optional[anndata._core.anndata.AnnData] = None) -> Tuple[torch.Tensor, Optional[torch.Tensor], torch.Tensor]",
+  "metric_self_test": {
+    "pearson_mean": 1.0,
+    "pearson_delta": 1.0,
+    "mse": 0.0,
+    "top5_de_pearson": 1.0,
+    "top5_de_cosine": 1.0
+  },
+  "resources": {
+    "ram_total_gb": 16.8,
+    "ram_available_gb": 0.5,
+    "cpu_count": 20,
+    "gpu_free_gb": 3.39,
+    "gpu_total_gb": 4.29
+  },
+  "ok": true,
+  "problems": []
+}
