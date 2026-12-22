@@ -5,8 +5,8 @@ B0_control,mse,30,9,0.3,0 NaN excluded
 B1_mean_delta,pearson_delta,30,6,0.2,0 NaN excluded
 B1_mean_delta,top20_de_cosine,30,16,0.5333333333333333,0 NaN excluded
 B1_mean_delta,mse,30,4,0.13333333333333333,0 NaN excluded
-B2_random_delta(mean_of_5),pearson_delta,30,14,0.4666666666666667,0 NaN excluded
-B2_random_delta(mean_of_5),top20_de_cosine,30,23,0.7666666666666667,0 NaN excluded
+B2_random_delta(mean_of_5),pearson_delta,30,13,0.43333333333333335,0 NaN excluded
+B2_random_delta(mean_of_5),top20_de_cosine,30,22,0.7333333333333333,0 NaN excluded
 B2_random_delta(mean_of_5),mse,30,13,0.43333333333333335,0 NaN excluded
 B3_additive,pearson_delta,17,0,0.0,0 NaN excluded
 B3_additive,top20_de_cosine,17,1,0.058823529411764705,0 NaN excluded
