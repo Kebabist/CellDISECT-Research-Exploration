@@ -1,4 +1,4 @@
-# Technical Report — CellDISECT Research Exploration
+# Technical Report — CellDISECT Baseline Audit
 
 Status: final, 2026-12-22. Covers Phase 0-3, the Windows smoke test, the Linux pilot, the Linux tutorial-config (`full`) runs of notebooks 02, 03 and 01 on 2026-12-21. All numbers below come from our own runs. They are an independent tutorial-config re-run and baseline audit, **not** a reproduction of the paper. The paper is a preprint (not peer reviewed).
 

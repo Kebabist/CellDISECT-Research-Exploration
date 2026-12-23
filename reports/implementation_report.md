@@ -1,4 +1,4 @@
-# Implementation Report — CellDISECT Research Exploration
+# Implementation Report — CellDISECT Baseline Audit
 
 Date: 2026-12-20, updated 2026-12-21 with the Linux pilot results, updated 2026-12-22 with the Linux full-run results. Status: final. The tutorial-config (`full`) runs of notebooks 02, 03 and 01 are done on the Linux GPU machine.
 
@@ -17,9 +17,9 @@ Labels used: **PASSED** (seen in our own run), **FAILED**, **UNVERIFIED** (not r
 | Windows laptop (this workspace): RTX 3050 Ti 4 GB, 15.6 GB RAM, everything on `D:` | code, environment, data inspection, tests, smoke tests, docs | no full training |
 | Linux GPU machine (user-owned) | pilot and full training runs, final model metrics | needs NVIDIA GPU (>=8 GB VRAM preferred), >=16 GB RAM |
 
-- Rule: the Windows machine holds the single source of truth (git repo, private GitHub remote `Kebabist/CellDISECT-Research-Exploration`, branch `main`).
+- Rule: the Windows machine holds the single source of truth (git repo, private GitHub remote `Kebabist/celldisect-baseline-audit`, branch `main`).
 - Data and checkpoints are never committed.
-- The Linux machine receives code from GitHub or, offline, through a git bundle (`CellDISECT-Research-Exploration.bundle`).
+- The Linux machine receives code from GitHub or, offline, through a git bundle (`celldisect-baseline-audit.bundle`).
 
 ## 3. Environment setup (Windows, all on D:)
 
@@ -319,7 +319,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
 
 ## 14. Git, bundle, and transfer
 
-- Private GitHub repository `https://github.com/Kebabist/CellDISECT-Research-Exploration`, branch `main`, remote `origin`. Commit and push only when the user asks.
+- Private GitHub repository `https://github.com/Kebabist/celldisect-baseline-audit`, branch `main`, remote `origin`. Commit and push only when the user asks.
 - Repo-local identity: `Kebabi-Dev <Kebabi-Dev@localhost>` (global was empty).
 - Commits:
   - `18358e6` Initial local snapshot of the CellDISECT exploration for transfer to the Linux GPU machine.
@@ -329,7 +329,7 @@ Verification after the fixes: `pytest tests -q -p no:warnings` -> 18 passed; `sr
   - `9c3f5d1` (2026-12-22, Linux): notebook 03 results after the control-anchor fix (`02baac3`).
 - This update (2026-12-22, Windows): full-run numbers in the reports and docs, bundle rebuilt at the newest commit on `main`.
 - `.gitignore` excludes data files (allows `data/CHECKSUMS.md`), `tools/*` (except `tools/verify_env.py`), tmp/, checkpoints/, results/, logs/, scvi_log/, notebooks/scvi_log/.
-- Bundle at `D:\Disect\CellDISECT-Research-Exploration.bundle` (built with `HEAD --branches --tags` at the newest commit on `main`), `git bundle verify` OK (rebuilt after commit `5981ba8` and after the report/docs update of 2026-12-22).
+- Bundle at `D:\Disect\celldisect-baseline-audit.bundle` (built with `HEAD --branches --tags` at the newest commit on `main`), `git bundle verify` OK (rebuilt after commit `5981ba8` and after the report/docs update of 2026-12-22).
 - A transfer checklist document was added with bundle path, verification steps, pilot/full commands, 2-hour authorization rule, output-copy rules; it shipped inside the bundle (removed later in the public-release cleanup, 2026-12-23, after the transfer was complete).
 
 ## 15. Done on the Linux GPU machine

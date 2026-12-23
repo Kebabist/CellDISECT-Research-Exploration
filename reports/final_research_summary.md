@@ -1,4 +1,4 @@
-# Final Research Summary — CellDISECT Independent Exploration
+# Final Research Summary — CellDISECT Baseline Audit
 
 Status: **final** — 2026-12-22. All planned runs are done on the Linux GPU machine (tag `full`): notebook 02 (Norman perturbation, early stop at epoch 570), notebook 03 (independent baselines and analysis, plus the control-anchor rerun) and notebook 01 (Kang counterfactual, early stop at epoch 390). The combo direction diagnosis (inference only) also ran on Linux and was pushed as commit `c02ff74`. All numbers below come from our own runs.
 
