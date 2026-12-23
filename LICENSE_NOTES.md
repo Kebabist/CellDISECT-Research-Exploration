@@ -6,7 +6,7 @@ Date: 2026-12-23. This is an independent research exploration. It is not affilia
 
 - The repository is released under the **BSD 3-Clause License**; the full text is in `LICENSE`.
 - Scope: source code (`src/`, `scripts/`, `tests/`), notebooks, documentation, figures and the small derived result tables in `results/` and `reports/`.
-- Copyright holder line in `LICENSE`: `Kebabist (CellDISECT Research Exploration)`, 2026. Change it in `LICENSE` if you publish under a different legal name.
+- Copyright holder line in `LICENSE`: `Kebabist (CellDISECT Baseline Audit)`, 2026. Change it in `LICENSE` if you publish under a different legal name.
 - Reason: it is the same license as upstream CellDISECT, so the adapted tutorial notebooks and calls to the package are clearly compatible. It is short, well known, and has a warranty disclaimer.
 - Third-party material keeps its own terms (below) and is not relicensed.
 
