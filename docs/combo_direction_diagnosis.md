@@ -22,7 +22,7 @@ From `combo_direction_diagnosis_summary.json`: `max_abs_diff_pd_B3_vs_committed`
 ## How to rerun (Linux GPU machine, checkpoint present)
 
 ```bash
-cd CellDISECT-Research-Exploration
+cd celldisect-baseline-audit
 source "$(conda info --base)/etc/profile.d/conda.sh" && conda activate celldisect
 export CELLDISECT_RUN_TAG=full
 python -m pytest tests -q

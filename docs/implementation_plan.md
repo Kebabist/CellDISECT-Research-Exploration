@@ -1,4 +1,4 @@
-# Implementation Plan — CellDISECT Independent Research Exploration
+# Implementation Plan — CellDISECT Baseline Audit
 
 Date: 2026-12-19, updated 2026-12-22
 Status: done. Phases 0-7 are complete. The Linux full runs (tag `full`) finished on 2026-12-21; results and reports are final. See `reports/final_research_summary.md`.
@@ -60,7 +60,7 @@ Metrics: same as CellDISECT tutorial (`pearson_mean`, `pearson_delta`, `mse`, `t
 
 1. Commit on Windows; push to the GitHub repository only when the user asks (`origin`, branch `main`).
 2. Offline alternative: build the bundle with `HEAD` (`git bundle create repo.bundle HEAD --branches --tags`). Without `HEAD` a clone gives an empty folder.
-3. Copy the bundle to the Linux machine, `git clone /path/to/CellDISECT-Research-Exploration.bundle CellDISECT-Research-Exploration` (sets `origin` to the bundle file).
+3. Copy the bundle to the Linux machine, `git clone /path/to/celldisect-baseline-audit.bundle celldisect-baseline-audit` (sets `origin` to the bundle file).
 4. On Linux: install Miniconda (if missing), `conda env create -f environment.yml`, `pip install -r requirements-lock.txt`.
 5. Download data on Linux with the data script (not committed).
 6. Run smoke test -> pilot -> (authorized) full run. Copy only small outputs (metrics CSV/JSON, figures, logs) back through git.

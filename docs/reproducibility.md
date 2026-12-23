@@ -128,8 +128,8 @@ tools/envs/celldisect/python.exe -m pytest tests -q
 The repository contains the source code, notebooks, configurations, tests and the small full-run tables and figures. Data, checkpoints and the local environment are not tracked. To rerun on a Linux GPU machine:
 
 ```bash
-git clone https://github.com/Kebabist/CellDISECT-Research-Exploration.git
-cd CellDISECT-Research-Exploration
+git clone https://github.com/Kebabist/celldisect-baseline-audit.git
+cd celldisect-baseline-audit
 bash scripts/setup_linux.sh
 source "$(conda info --base)/etc/profile.d/conda.sh" && conda activate celldisect
 python src/download_data.py --data-dir data          # add --kang for the Kang file

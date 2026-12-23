@@ -1,4 +1,4 @@
-# Environment Report — CellDISECT Exploration
+# Environment Report — CellDISECT Baseline Audit
 
 Date: 2026-12-19, updated 2026-12-22 with the Linux full-run and Kang results
 Machine: Windows 11 (this laptop, D: drive only; C: has ~2 GB free and is not used for installs)

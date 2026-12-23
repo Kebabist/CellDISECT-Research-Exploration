@@ -1,4 +1,4 @@
-# Experiment Protocol — CellDISECT Exploration
+# Experiment Protocol — CellDISECT Baseline Audit
 
 Version: 1.0 (2026-12-19). Written before the first training run.
 Rules: simple English; evidence labels (PASSED / FAILED / UNVERIFIED / BLOCKED); no claim without a run output.
