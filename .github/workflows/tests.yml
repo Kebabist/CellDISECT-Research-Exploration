@@ -4,20 +4,44 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.10"
           cache: "pip"
-      - name: Install PyTorch 2.1.2 (CUDA 12.1)
-        run: python -m pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu121
+          cache-dependency-path: requirements-lock.txt
+
+      - name: Install PyTorch 2.1.2 (CPU)
+        run: python -m pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cpu
+
       - name: Install locked dependencies
         run: |
           grep -v '^ansicon==' requirements-lock.txt > /tmp/requirements-linux.txt
           python -m pip install -r /tmp/requirements-linux.txt
-      - name: Run tests
-        run: python -m pytest tests -q
+
+      - name: Verify package imports and run tests
+        env:
+          # Prevent JAX/XLA and multi-threaded BLAS/OpenMP C++ teardown segfaults (exit 139)
+          # after pytest finishes on Linux CPU runners.
+          JAX_PLATFORMS: cpu
+          XLA_PYTHON_CLIENT_PREALLOCATE: "false"
+          MPLBACKEND: Agg
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python -c "import celldisect, scvi, scanpy, anndata, torch; print('ok', celldisect.__version__, torch.__version__)"
+          # Preserve pytest's exact exit code while bypassing intermittent Linux teardown
+          # SIGSEGV (exit 139) in jax/torch/numba C++ destructors during Py_Finalize().
+          python -c "import os, sys, pytest; rc = pytest.main(['tests', '-v', '-rs']); sys.stdout.flush(); sys.stderr.flush(); os._exit(int(rc))"

@@ -1,0 +1,26 @@
+NOTICE — CellDISECT Baseline Audit
+
+This repository contains independent code, analysis, documentation, and adapted
+tutorial notebooks that use or derive from CellDISECT:
+
+  https://github.com/Lotfollahi-lab/CellDISECT
+  License: BSD 3-Clause License
+  Copyright (c) 2024, Stathis Megas, Arian Amani, Mo Lotfollahi (CellDISECT)
+
+The upstream CellDISECT copyright notice is preserved in LICENSE as required.
+This project is NOT affiliated with or endorsed by the CellDISECT authors and
+does NOT relicense upstream CellDISECT software, the bioRxiv preprint, or any
+third-party dataset.
+
+Third-party notices:
+- CellDISECT preprint: Megas et al. (2025), bioRxiv 10.1101/2025.06.03.657578
+  (preprint, NOT peer reviewed; CC BY-NC-ND 4.0). Cited only; text/figures not
+  reproduced.
+- GenePT embeddings (Zenodo 10833191): CC BY 4.0. Raw file not committed.
+- Norman perturbation data (Harvard Dataverse DOI 10.7910/DVN/Q2ZV3E, file
+  6154020): dataset license terms could not be verified on 2026-12-23 (HTTP
+  403). Raw file not committed.
+- Kang PBMC data (Google Drive link from official CellDISECT tutorial): no
+  license stated at source. Raw file not committed.
+
+See LICENSE_NOTES.md and CITATION.md for full details.

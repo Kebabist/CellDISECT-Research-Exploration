@@ -65,7 +65,7 @@ Version choice: `celldisect 0.1.7` (branch `main`) was chosen because the tutori
 | typing_extensions | 4.5.0 |
 | nbconvert | 7.17.2 |
 
-Full list: `requirements-lock.txt` (250 pinned lines, generated with `pip freeze`; torch/torchvision excluded because they come from the CUDA 12.1 index). Conda spec: `environment.yml`.
+Full list: `requirements-lock.txt` (261 lines total = 8 comment lines + 253 pinned packages, generated with `pip freeze`; torch/torchvision excluded because they come from the CUDA 12.1 index). Conda spec: `environment.yml`.
 
 Repro commands:
 

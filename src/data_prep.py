@@ -84,8 +84,13 @@ def compare_expected(observed: dict) -> list[dict]:
     return rows
 
 
-def load_gene_embeddings(data_dir: str | Path) -> dict[str, np.ndarray]:
-    path = Path(data_dir) / "GenePT_gene_embedding_ada_text.pickle"
+def load_gene_embeddings(data_dir: str | Path, verify_checksum: bool = True) -> dict[str, np.ndarray]:
+    """Load GenePT gene embeddings after verifying the trusted SHA256 digest before unpickling."""
+    from download_data import GENEPT_PICKLE, GENEPT_PICKLE_SHA256, verify_sha256
+
+    path = Path(data_dir) / GENEPT_PICKLE
+    if verify_checksum:
+        verify_sha256(path, GENEPT_PICKLE_SHA256, GENEPT_PICKLE)
     with open(path, "rb") as f:
         raw = pickle.load(f)
     return {k: np.asarray(v, dtype=np.float32) for k, v in raw.items()}

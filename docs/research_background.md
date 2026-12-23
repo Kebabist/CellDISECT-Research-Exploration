@@ -34,7 +34,7 @@ CellDISECT (Cell DISentangled Experts for Covariate counTerfactuals) is a mixtur
 | Intestine (Haber et al. 2017) | 9,842 mouse epithelial cells (control 3,240; Salmonella 1,770; H. poly 3 d 2,121; 10 d 2,711), 7,000 HVGs | batch, condition, cell label | Pertpy |
 | Cross-organ (Eraslan et al.) | 209,126 nuclei, 1,212 HVGs | sample ID, organ, donor sex, donor age | CELLxGENE |
 | Developing immune system (Suo et al.) | 8,192 HVGs | donor, chemistry, organ | Original authors |
-| Norman 2019 (k562 CRISPR) | Tutorial: 91,205 cells x 5,045 genes | perturbation | GEARS preprocessed (Dataverse) |
+| Norman 2019 (K562 CRISPRa) | Tutorial: 91,205 cells × 5,045 genes (GEARS file mislabels `obs['cell_type']` as `"A549"`) | perturbation | GEARS preprocessed (Dataverse `10.7910/DVN/Q2ZV3E`, file 6154020) |
 
 ## 5. Tutorial setup (official code in `main`, version 0.1.7)
 
@@ -43,7 +43,7 @@ Perturbation tutorial (`CellDISECT_Perturbation.ipynb`):
 - Data: `norman.zip` from Dataverse file 6154020; GenePT embeddings from Zenodo record 10833191.
 - Labels: `condition` renamed to `perturbation`; `ctrl+GENE` and `GENE+ctrl` become `GENE`; `ctrl` stays.
 - After filtering cells and perturbations without embeddings: 90,231 cells; 103 single + 129 combo + ctrl = 233 perturbations.
-- Split (`np.random.seed(42)`): hold out 5 single and 5 combo perturbations.
+- Split (`np.random.seed(42)`): hold out 5 single and 5 combo perturbations. *(Note: this upstream tutorial split is **not** gene-disjoint — 3/5 holdout singles appear in training combos (`PTPN12`: 12, `FOXL2`: 6, `C19orf26`: 1) and 0/5 holdout combos are double-unseen; see `docs/limitations.md` section 2.)*
   - holdout single: FOXO4, FOXL2, ARRDC3, C19orf26, PTPN12
   - holdout combo: MAP2K6+IKZF3, FEV+ISL2, FOXA3+FOXL2, LHX1+ELMSAN1, FOXA1+FOXL2
 - Train: 222 perturbations (98 single + 124 combo) + ctrl, 86,623 cells.
@@ -63,10 +63,10 @@ Tutorial reference outputs (authors' run on Colab, NOT our evidence):
 |---|---|---|---|---|---|---|
 | seen | 20 | 0.9869 | 0.3944 | 0.0083 | 0.9436 | 0.7186 |
 | unseen | 10 | 0.9856 | 0.1521 | 0.0096 | 0.9362 | 0.6096 |
-| seen/combo | 12 | reported in notebook output | | | | |
-| seen/single | 8 | reported in notebook output | | | | |
-| unseen/combo | 5 | reported in notebook output | | | | |
-| unseen/single | 5 | reported in notebook output | | | | |
+| seen/combo | 12 | not transcribed here (see upstream notebook output) | | | | |
+| seen/single | 8 | not transcribed here (see upstream notebook output) | | | | |
+| unseen/combo | 5 | not transcribed here (see upstream notebook output) | | | | |
+| unseen/single | 5 | not transcribed here (see upstream notebook output) | | | | |
 
 Authors' training run: early stopping at epoch 568 (patience 6), 1 h 25 min 46 s on a Colab GPU (about 9 s per epoch).
 

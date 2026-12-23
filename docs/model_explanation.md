@@ -35,7 +35,7 @@ The training objective combines:
 
 Tutorial training settings (same for both tutorials): Adam, lr 0.003, weight decay 5e-5, ReduceLROnPlateau on validation loss (patience 5, factor 0.5), 2 layers, 128 hidden units, dropout 0.1, batch size 256, up to 1000 epochs, early stopping patience 6, save best. `n_cf = 1`, `ensemble_method_cf = True`, `kappa_optimizer2 = False`.
 
-Note: the training plan imports JAX (`optax`) for some optimization steps. The perturbation tutorial logs a JAX warning that no CUDA jaxlib is found (in the authors' Colab run, and on Windows JAX is CPU-only).
+Note: `trainingplan.py` imports `optax` only as a type hint / unused reference in `celldisect==0.1.7`; actual optimization runs entirely in PyTorch (`torch.optim.Adam`), and JAX remains CPU-only.
 
 ## 3. Perturbation prediction extension (the part we test)
 
@@ -50,7 +50,7 @@ Added in `_model.py` and `_module.py`:
   - `x_ctrl`: source cells (control) expression,
   - `x_true`: real cells with the target perturbation (or None if absent),
   - `x_pred`: model counterfactual for the source cells changed to the target perturbation.
-- `predict_perturbations(...)` (plural) does the same for a list and shares source-cell encoding.
+- `predict_perturbations(...)` (plural) loops over `predict_perturbation(...)` in `celldisect==0.1.7`, rebuilding the embedding mapping on each call rather than sharing source-cell encoding.
 
 ## 4. Metrics (`celldisect/utils.py`, `perturbation_metrics`)
 
@@ -78,4 +78,18 @@ Points that matter for interpretation:
 3. **Perturbation effect strength is not modelled explicitly** (no dose or fitness term). The tutorial Norman data are filtered to perturbations with embeddings.
 4. **Class imbalance.** 233 perturbation classes, many with few cells. `weighted_classifier=False` in the perturbation tutorial.
 5. **Only one covariate** in the perturbation tutorial (`perturbation`). There is no cell-type covariate. Evaluation uses the same cell line (K562).
-6. **Sampling variance.** `x_ctrl` and `x_pred` come from 500 sampled source cells (`n_samples_from_source=500`), while `x_true` uses all true cells of that perturbation. A fixed seed is not passed in the tutorial call.
+6. **Sampling & RNG variance.** `x_ctrl` and `x_pred` come from 500 sampled source cells (`n_samples_from_source=500`, Python `random.seed(0)`), while `x_true` uses all true cells of that perturbation. In addition, PyTorch's RNG is not seeded inside `predict_perturbation()` (see section 6 below).
+
+## 6. Verified upstream `celldisect==0.1.7` implementation behaviors
+
+Direct source inspection confirmed that the installed PyPI `celldisect==0.1.7` (uploaded `2026-11-02`) matches upstream `Lotfollahi-lab/CellDISECT` `main` (`a86f9f3fc64e6aeeef294db919cefe3bfc3f85dd`) byte-for-byte across all 7 `.py` files. We do **not** patch upstream code; the following five verified behaviors materially distinguish the *released `0.1.7` implementation* from the conceptual architecture described in the preprint:
+
+| Behavior | Upstream Source Location | What the Code Actually Does | Why It Matters / Impact on This Audit |
+|---|---|---|---|
+| **Single-covariate CF bypass (`zs_num == 1`)** | `celldisect/_module.py:814-815` | `if self.zs_num == 1: return None` inside `sub_forward_cf`. | With only one covariate (`perturbation` in Norman), the attribute-specific expert decoder (`Decoder 1`), `Encoder 1`, prior encoder, and classifier are bypassed during counterfactual inference. Norman effectively reduces to a single-expert adversarial CVAE (`Encoder 0 → z_shared → Decoder 0`). |
+| **`adv_period = 5` gates entire `opt1.step()`** | `celldisect/trainingplan.py:391-403` | `if (self.current_epoch % self.adv_period == 0): ... opt1.step()`. | Instead of running adversarial regularization every 5th epoch while updating the VAE every epoch, the entire primary optimizer step is skipped on 4 of 5 epochs (while `BatchNorm1d` running stats still mutate and `opt2` updates). Only **114/570** epochs (NB02) and **78/390** epochs (NB01) updated VAE weights; both runs halted on the exact epoch LR first halved (`0.003 → 0.0015`, zero reduced-LR epochs ran). |
+| **ZINB outputs `px_cf.mu` instead of `px_cf.mean`** | `celldisect/_model.py:1293` | `batch_preds = [px_cf.mu for px_cf in pxs_cf if px_cf is not None]`. | Returns the unattenuated NB rate `mu` rather than the ZINB expectation `(1 - pi) * mu`. Consistent with (though not yet causally re-scored on the Linux checkpoint) large false-positive spikes on ultra-sparse genes (e.g., `RP11-102M11.2`, 0.53% ctrl-expressed, FP in 17/17 combos). |
+| **Batch `exp(log_prob)` averaging in `reconst_loss_x_cf`** | `celldisect/_module.py:1146-1151` | Averages `exp(log_prob)` across the batch (`dim=0`) before taking `-torch.log(mean_probs)` without logsumexp or clamping. | Numerically unstable / risks underflow or biased gradients compared with standard log-mean-exp or per-cell NLL. |
+| **Unseeded `dist.rsample()` in `eval()` mode** | `scvi/nn/_base_components.py:290` (called by `predict_perturbation()`) | `Encoder.forward()` unconditionally returns `dist.rsample()`; `predict_perturbation()` seeds only Python `random`, never PyTorch RNG. | Root cause of the `0.00960293` `pearson_delta` residual between NB03 and `diagnose_combo_direction.py` even though `control_profile_max_abs_diff == 0.0`. Adds small evaluation jitter across runs. |
+
+In addition, `model.save()` (inherited from `scvi-tools==0.20.3`) pickles the full `GenePT` dictionary inside `init_params_` (~0.88 GB pickle / ~0.9 GB `model.pt`), causing `MemoryError` on low-RAM laptops. Note also that `lr_scheduler_metric: 'loss_validation'` **works** in `0.1.7` (an earlier comment in `configs/experiment.yaml` mistakenly called it a typo).

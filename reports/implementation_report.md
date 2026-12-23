@@ -143,7 +143,7 @@ Seeds: `scvi.settings.seed = 42`; split seed 42; eval seen-subset seed 42; `torc
 - `COMMON_HEADER` sets up imports, ROOT path, seeds, env vars (`CELLDISECT_RUN_TAG`, `CELLDISECT_MAX_EPOCHS`, `CELLDISECT_SAVE_MODEL`), output dirs, device.
 - Rebuilding overwrites executed notebooks; re-run smoke to refresh outputs.
 - Notebooks:
-  - `01_basic_counterfactual_tutorial.ipynb`: Kang PBMC counterfactual (data availability UNVERIFIED).
+  - `01_basic_counterfactual_tutorial.ipynb`: Kang PBMC counterfactual (completed on Linux; raw `.h5ad` not committed or present on Windows).
   - `02_perturbation_prediction_tutorial.ipynb`: Norman perturbation prediction (main analysis).
   - `03_independent_analysis.ipynb`: baselines, failure analysis, effect size.
 
@@ -269,7 +269,7 @@ Notebook 01 (Kang), CD14 Mono ctrl -> stimulated (source: `notebook01_kang_metri
 | B0 control (no change) | all genes | 5,000 | 0.7539 | NaN |
 | B0 control (no change) | top-20 DE (by \|true delta\|) | 20 | -0.2106 | NaN |
 
-Key finding: CellDISECT beats the no-change baseline (top-20 DE direction 93%) and the random-delta baseline (77% on top-20 DE cosine), but it does not beat the simple mean-delta baseline B1 overall, and the additive baseline B3 is stronger on combinations. `pearson_mean` is high for every method (0.97-0.99).
+Key finding: CellDISECT beats the no-change baseline (top-20 DE direction 93%) and the random-delta baseline (73% on top-20 DE cosine, 22/30), but it does not beat the simple mean-delta baseline B1 overall, and the additive baseline B3 is stronger on combinations. `pearson_mean` is high for every method (0.97-0.99). *(Corrected 2026-12-23: an earlier revision printed 77% here instead of 73%.)*
 
 Combo failure note (tables only; details in `reports/final_research_summary.md` section 8b and `reports/technical_report.md` section 9.5): both seen and unseen combos fail (0/17 wins on `pearson_delta` and `mse`, 1/17 on `top20_de_cosine`). Effect-size overstatement does not explain the loss: the model understates combos (ratio 0.932 seen, 0.786 unseen) and its size error is similar to B3. The loss is in direction. The model shrinks the largest combos most (true norm vs ratio Spearman -0.801), which can add to the MSE gap.
 
@@ -277,7 +277,7 @@ Uncertainty note (tables only; `scripts/stats_uncertainty.py` writes `results/ta
 
 ## 11c. Combo direction diagnosis (inference only, Linux, tag `full`)
 
-Source: `scripts/diagnose_combo_direction.py` on `checkpoints/full/notebook02_norman/model.pt`, pushed as commit `c02ff74`. Outputs: `results/tables/runs/full/combo_direction_diagnosis.csv` (17 combos), `combo_direction_diagnosis_top_genes.csv` (25 genes), `combo_direction_diagnosis_summary.json`. Inference only: no training, no checkpoint change. Consistency check: `max_abs_diff_pd_B3_vs_committed` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096 (small inference-sampling residual).
+Source: `scripts/diagnose_combo_direction.py` on `checkpoints/full/notebook02_norman/model.pt`, pushed as commit `c02ff74`. Outputs: `results/tables/runs/full/combo_direction_diagnosis.csv` (17 combos), `combo_direction_diagnosis_top_genes.csv` (25 genes), `combo_direction_diagnosis_summary.json`. Inference only: no training, no checkpoint change. Consistency check: `max_abs_diff_pd_B3_vs_committed` = 0.0; `control_profile_max_abs_diff` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096 (from unseeded `dist.rsample()` in `eval()` mode inside `scvi/nn/_base_components.py:290`, not control-cell sampling).
 
 Key numbers:
 

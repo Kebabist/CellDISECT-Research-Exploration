@@ -1,6 +1,8 @@
 # Final Research Summary — CellDISECT Baseline Audit
 
-Status: **final** — 2026-12-22. All planned runs are done on the Linux GPU machine (tag `full`): notebook 02 (Norman perturbation, early stop at epoch 570), notebook 03 (independent baselines and analysis, plus the control-anchor rerun) and notebook 01 (Kang counterfactual, early stop at epoch 390). The combo direction diagnosis (inference only) also ran on Linux and was pushed as commit `c02ff74`. All numbers below come from our own runs.
+Status: **final (audit-remediated 2026-12-23)** — original runs completed 2026-12-22 on the Linux GPU machine (tag `full`): notebook 02 (Norman perturbation, early stop at epoch 570), notebook 03 (independent baselines and analysis, plus the control-anchor rerun) and notebook 01 (Kang counterfactual, early stop at epoch 390). The combo direction diagnosis (inference only) also ran on Linux and was pushed as commit `c02ff74`. All numbers below come from our own runs.
+
+> **Scope and framing note (2026-12-23):** This project is an independent technical and analytical examination of the released `celldisect==0.1.7` implementation and its official tutorial workflow — **not** an independent reproduction of the complete CellDISECT study or a validation/refutation of the proposed model. Before generalizing from any number below, note: (1) five verified upstream `celldisect==0.1.7` implementation behaviors directly affect these runs (`docs/model_explanation.md` section 6); (2) the tutorial split is **not** gene-disjoint (3/5 "unseen" singles appear in training combos; 0/5 unseen combos are double-unseen; see `docs/limitations.md` section 2); (3) `B1` alignment confounds the single-gene split (`0.7705` unseen vs `0.4014` seen; `r(B1_pd, model_pd) = -0.6621` on 13 singles); and (4) `stats_uncertainty.py` outputs are post-hoc exploratory descriptors, not confirmatory tests (`docs/statistical_methods.md`).
 
 Evidence labels: PASSED (seen in our own run) / FAILED / UNVERIFIED (not run or not checked) / BLOCKED. Author-reported numbers are not our evidence. Paper is a preprint (not peer reviewed). This is an independent tutorial-config re-run and baseline audit, **not** a reproduction of the paper.
 
@@ -196,6 +198,8 @@ There are no ties. B0 `pearson_delta` has no rows (all baseline values NaN).
 
 Model vs B3 gaps on combos (paired difference model minus B3; negative `pearson_delta` and cosine gaps mean the model is worse, positive `mse` gap means the model is worse):
 
+*(Note: in `notebook03_stats_model_vs_baseline_gaps.csv`, the 6 `seen`/`unseen` rows for `B3_additive` duplicate `seen_combo`/`unseen_combo` (71 rows → 65 unique tests). Perturbations share genes — 30 eval perts form 20 connected components; 17 combos form 12; collapsing combos to 12 components still decisively favors `B3`. See `docs/statistical_methods.md`.)*
+
 | Group | n | Metric | Mean gap (bootstrap 95% CI) | Wilcoxon p | Model worse / better |
 |---|---|---|---|---|---|
 | seen combo | 12 | `pearson_delta` | -0.4217 (-0.5060 to -0.3470) | 0.00049 | 12 / 0 |
@@ -225,7 +229,7 @@ What the intervals add:
 
 ## 8d. Combo direction diagnosis (inference only, no new training)
 
-Source: `scripts/diagnose_combo_direction.py` on the saved full-run checkpoint `checkpoints/full/notebook02_norman/model.pt` (Linux only). Outputs: `results/tables/runs/full/combo_direction_diagnosis.csv` (17 combos), `combo_direction_diagnosis_top_genes.csv` (25 genes), `combo_direction_diagnosis_summary.json` (commit `c02ff74`). Inference only: no training, no checkpoint change. The run re-predicts each combo and its two component singles, then compares directions. Consistency check: `max_abs_diff_pd_B3_vs_committed` = 0.0; `max_abs_diff_pd_model_vs_committed` = 0.0096 (small inference-sampling residual; the model uses 500 sampled control cells and is not bitwise deterministic across runs). The anchor is correct. Per-combo diagnosis values can differ from the notebook 03 table by up to this residual; the per-combo ranges in section 8b use notebook 03 values.
+Source: `scripts/diagnose_combo_direction.py` on the saved full-run checkpoint `checkpoints/full/notebook02_norman/model.pt` (Linux only). Outputs: `results/tables/runs/full/combo_direction_diagnosis.csv` (17 combos), `combo_direction_diagnosis_top_genes.csv` (25 genes), `combo_direction_diagnosis_summary.json` (commit `c02ff74`). Inference only: no training, no checkpoint change. The run re-predicts each combo and its two component singles, then compares directions. Consistency check: `max_abs_diff_pd_B3_vs_committed` = `0.0`; `control_profile_max_abs_diff` = `0.0`; `max_abs_diff_pd_model_vs_committed` = `0.0096` (`0.00960293`). The residual is **not** control-cell sampling; it comes from unseeded `dist.rsample()` in `eval()` mode (`scvi/nn/_base_components.py:290`; `predict_perturbation()` seeds Python `random` only, not PyTorch RNG). Per-combo diagnosis values can differ from the notebook 03 table by up to this residual; the per-combo ranges in section 8b use notebook 03 values.
 
 Group means (17 combos: 12 seen, 5 unseen):
 

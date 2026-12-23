@@ -4,7 +4,7 @@ Date: 2026-12-23. This is an independent research exploration. It is not affilia
 
 ## Project license (chosen 2026-12-23)
 
-- The repository is released under the **BSD 3-Clause License**; the full text is in `LICENSE`.
+- The repository is released under the **BSD 3-Clause License**; the full standard text is in `LICENSE` (custom derivation prose was moved to `NOTICE` on 2026-12-23 so automated SPDX detection reads `BSD-3-Clause`).
 - Scope: source code (`src/`, `scripts/`, `tests/`), notebooks, documentation, figures and the small derived result tables in `results/` and `reports/`.
 - Copyright holder line in `LICENSE`: `Kebabist (CellDISECT Baseline Audit)`, 2026. Change it in `LICENSE` if you publish under a different legal name.
 - Reason: it is the same license as upstream CellDISECT, so the adapted tutorial notebooks and calls to the package are clearly compatible. It is short, well known, and has a warranty disclaimer.
@@ -14,7 +14,7 @@ Date: 2026-12-23. This is an independent research exploration. It is not affilia
 
 - Repository: https://github.com/Lotfollahi-lab/CellDISECT
 - License: BSD 3-Clause, Copyright (c) 2024, Stathis Megas, Arian Amani, Mo Lotfollahi. Upstream `LICENSE` read on 2026-12-19 and again on 2026-12-23. Its copyright notice is kept in `LICENSE`.
-- We install the package from PyPI (`celldisect==0.1.7`) and do not modify its source. Notebooks 01 and 02 are adapted from the official tutorials. Notebook 03, `src/`, `scripts/` and `tests/` are our own work.
+- We install the package from PyPI (`celldisect==0.1.7`, uploaded `2026-11-02`; matches upstream `main` `a86f9f3fc64e6aeeef294db919cefe3bfc3f85dd` byte-for-byte) and do not modify its source. Notebooks 01 and 02 are adapted from the official tutorials. Notebook 03, `src/`, `scripts/` and `tests/` are our own work. See `NOTICE` for attribution.
 
 ## Paper
 
