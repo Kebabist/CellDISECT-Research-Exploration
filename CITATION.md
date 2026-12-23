@@ -1,5 +1,7 @@
 # Citation
 
+GitHub "Cite this repository" metadata is in `CITATION.cff` (CFF 1.2.0). It gives the paper as the preferred citation and the CellDISECT code repository as a reference. The same paper and code citations are below in full.
+
 ## Paper (preprint — not peer reviewed)
 
 Megas, S., Amani, A., Rose, A., Dufva, O., Shamsaie, K., Asadollahzadeh, H., Polanski, K., Haniffa, M., Teichmann, S. A., & Lotfollahi, M. (2025). Integrating multi-covariate disentanglement with counterfactual analysis on synthetic data enables cell type discovery and counterfactual predictions. *bioRxiv*. https://doi.org/10.1101/2025.06.03.657578

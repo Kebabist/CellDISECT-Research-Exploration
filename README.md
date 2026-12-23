@@ -102,4 +102,4 @@ More detail: `docs/reproducibility.md` and `docs/limitations.md`.
 
 ## Citation and license
 
-Citation details and BibTeX: `CITATION.md`. The repository is released under the BSD 3-Clause License (`LICENSE`); the upstream CellDISECT copyright notice is kept in that file. Scope, attribution and data terms: `LICENSE_NOTES.md`. Notebooks 01 and 02 are adapted from the official CellDISECT tutorials.
+Citation details, BibTeX and GitHub metadata: `CITATION.md` and `CITATION.cff`. The repository is released under the BSD 3-Clause License (`LICENSE`); the upstream CellDISECT copyright notice is kept in that file. Scope, attribution and data terms: `LICENSE_NOTES.md`. Notebooks 01 and 02 are adapted from the official CellDISECT tutorials.
