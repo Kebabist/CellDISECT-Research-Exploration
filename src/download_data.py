@@ -21,11 +21,15 @@ from pathlib import Path
 
 NORMAN_URL = "https://dataverse.harvard.edu/api/access/datafile/6154020"
 NORMAN_ZIP_BYTES = 168_758_985
+NORMAN_ZIP_SHA256 = "c1938353f6f41829c9137f073ecb843ce4d4114528b001b48312b019f739d877"
+NORMAN_H5AD_SHA256 = "23ffb0fac6a847ff927cf7509d80d85052bfefbfb97610786a2dafaaefa0b6a0"
 NORMAN_H5AD_REL = Path("norman") / "perturb_processed.h5ad"
 
 GENEPT_URL = "https://zenodo.org/records/10833191/files/GenePT_emebdding_v2.zip?download=1"
 GENEPT_ZIP_BYTES = 574_395_233
+GENEPT_ZIP_SHA256 = "6193575dcbd7bbf214c8ca3eb518cb3d13272443f98ecd6c26402411a7ca745e"
 GENEPT_PICKLE = "GenePT_gene_embedding_ada_text.pickle"
+GENEPT_PICKLE_SHA256 = "fd297510ddd3040744033fde0b0f2cf15a40ac8b2fd2fb02f10667295e55c862"
 
 KANG_DRIVE_ID = "1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp"
 KANG_H5AD = "kang_normalized_hvg.h5ad"
@@ -37,6 +41,21 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def verify_sha256(path: Path, expected_sha256: str, label: str | None = None) -> str:
+    """Verify SHA256 against a trusted pinned digest; raise ValueError on mismatch."""
+    name = label or str(path)
+    if not path.exists():
+        raise FileNotFoundError(f"Expected file not found for SHA256 check ({name}): {path}")
+    actual = sha256(path).lower()
+    expected = expected_sha256.lower()
+    if actual != expected:
+        raise ValueError(
+            f"SHA256 mismatch for {name} ({path}): "
+            f"got {actual}, expected {expected}. Refusing to extract or load untrusted file."
+        )
+    return actual
 
 
 def download(url: str, dest: Path, expected_bytes: int | None = None, retries: int = 3) -> None:
@@ -110,10 +129,12 @@ def main() -> int:
     print("== Norman perturbation data ==")
     h5ad = data_dir / NORMAN_H5AD_REL
     if h5ad.exists():
-        print(f"  present: {h5ad}")
+        verify_sha256(h5ad, NORMAN_H5AD_SHA256, "norman/perturb_processed.h5ad")
+        print(f"  present and SHA256 verified: {h5ad}")
     else:
         zpath = data_dir / "norman.zip"
         download(NORMAN_URL, zpath, NORMAN_ZIP_BYTES)
+        verify_sha256(zpath, NORMAN_ZIP_SHA256, "norman.zip")
         with zipfile.ZipFile(zpath) as zf:
             names = zf.namelist()
             print(f"  zip members: {names[:5]}")
@@ -121,14 +142,17 @@ def main() -> int:
         if not h5ad.exists():
             print(f"  ERROR: {h5ad} not found after extraction")
             return 1
+        verify_sha256(h5ad, NORMAN_H5AD_SHA256, "norman/perturb_processed.h5ad")
 
     print("== GenePT embeddings ==")
     pkl = data_dir / GENEPT_PICKLE
     if pkl.exists():
-        print(f"  present: {pkl}")
+        verify_sha256(pkl, GENEPT_PICKLE_SHA256, GENEPT_PICKLE)
+        print(f"  present and SHA256 verified: {pkl}")
     else:
         zpath = data_dir / "GenePT_emebdding_v2.zip"
         download(GENEPT_URL, zpath, GENEPT_ZIP_BYTES)
+        verify_sha256(zpath, GENEPT_ZIP_SHA256, "GenePT_emebdding_v2.zip")
         with zipfile.ZipFile(zpath) as zf:
             member = next((n for n in zf.namelist() if n.endswith(GENEPT_PICKLE)), None)
             if member is None:
@@ -140,7 +164,8 @@ def main() -> int:
                     if not chunk:
                         break
                     dst.write(chunk)
-        print(f"  extracted: {pkl}")
+        verify_sha256(pkl, GENEPT_PICKLE_SHA256, GENEPT_PICKLE)
+        print(f"  extracted and SHA256 verified: {pkl}")
 
     if args.kang:
         print("== Kang PBMC data (Google Drive via gdown) ==")

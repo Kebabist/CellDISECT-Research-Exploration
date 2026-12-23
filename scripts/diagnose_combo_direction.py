@@ -25,7 +25,7 @@ from pathlib import Path
 
 os.environ.setdefault("JAX_PLATFORMS", os.environ.get("CELLDISECT_JAX_PLATFORM", "cpu"))
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
-os.environ.setdefault("XLA_PYTHON_CLIENT_MEMORY_FRACTION", "0.15")
+os.environ.setdefault("XLA_PYTHON_CLIENT_MEM_FRACTION", "0.15")
 
 import numpy as np
 import pandas as pd

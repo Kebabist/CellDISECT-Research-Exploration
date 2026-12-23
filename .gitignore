@@ -10,6 +10,7 @@ checkpoints/
 *.pth
 *.h5ad
 *.pkl
+*.pickle
 *.zip
 
 # python
@@ -25,6 +26,7 @@ notebooks/scvi_log/
 logs/
 
 # generated run outputs (tables, figures, checkpoints) — regenerate with the notebooks
+# Selected full-run evidence tables/figures and inspection/env JSONs are force-tracked explicitly.
 results/
 
 # OS

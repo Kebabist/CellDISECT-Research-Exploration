@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software or the CellDISECT model, please cite the paper and the CellDISECT code repository below. The paper is a bioRxiv preprint (not peer reviewed)."
+message: "If you reference this audit repository, please cite it below. Also cite the original CellDISECT preprint (bioRxiv, not peer reviewed) and upstream code listed under references."
 type: software
 title: "CellDISECT Baseline Audit"
 version: 1.0.0
@@ -7,21 +7,21 @@ date-released: 2026-12-23
 license: BSD-3-Clause
 url: "https://github.com/Kebabist/celldisect-baseline-audit"
 repository-code: "https://github.com/Kebabist/celldisect-baseline-audit"
-abstract: "An independent baseline audit of CellDISECT. It re-runs the official CellDISECT tutorial setup on the Norman CRISPR K562 data with GenePT embeddings, plus an adapted tutorial on Kang PBMC data, and compares the model with four simple baselines. It is not a reproduction of the paper's results and is not affiliated with or endorsed by the CellDISECT authors."
+abstract: "An independent technical and analytical examination of the CellDISECT implementation (celldisect==0.1.7) and its official tutorial workflow. It investigates code behavior, evaluates selected outputs and statistical procedures against simple baselines, documents reproducibility constraints, and identifies implementation and methodological limitations. It is not a reproduction of the complete study or a validation of the proposed model, and is not affiliated with or endorsed by the CellDISECT authors."
 authors:
   - name: "Kebabist"
 keywords:
   - single-cell
   - perturbation-prediction
   - counterfactual-prediction
-  - cell-disect
+  - celldisect
   - computational-biology
   - baseline-audit
 references:
   - type: software
     title: "CellDISECT: Cell DISentangled Experts for Covariate counTerfactuals"
     version: 0.1.7
-    date-released: 2025-06-06
+    date-released: 2026-11-02
     license: BSD-3-Clause
     url: "https://github.com/Lotfollahi-lab/CellDISECT"
     repository-code: "https://github.com/Lotfollahi-lab/CellDISECT"
@@ -46,31 +46,30 @@ references:
         given-names: "Sarah Amalia"
       - family-names: "Lotfollahi"
         given-names: "Mohammad"
-preferred-citation:
-  type: article
-  title: "Integrating multi-covariate disentanglement with counterfactual analysis on synthetic data enables cell type discovery and counterfactual predictions"
-  authors:
-    - family-names: "Megas"
-      given-names: "Stathis"
-    - family-names: "Amani"
-      given-names: "Arian"
-    - family-names: "Rose"
-      given-names: "Antony"
-    - family-names: "Dufva"
-      given-names: "Olli"
-    - family-names: "Shamsaie"
-      given-names: "Kian"
-    - family-names: "Asadollahzadeh"
-      given-names: "Hesam"
-    - family-names: "Polanski"
-      given-names: "Krzysztof"
-    - family-names: "Haniffa"
-      given-names: "Muzlifah"
-    - family-names: "Teichmann"
-      given-names: "Sarah Amalia"
-    - family-names: "Lotfollahi"
-      given-names: "Mohammad"
-  journal: "bioRxiv"
-  year: 2025
-  doi: "10.1101/2025.06.03.657578"
-  url: "https://www.biorxiv.org/content/10.1101/2025.06.03.657578v1"
+  - type: article
+    title: "Integrating multi-covariate disentanglement with counterfactual analysis on synthetic data enables cell type discovery and counterfactual predictions"
+    authors:
+      - family-names: "Megas"
+        given-names: "Stathis"
+      - family-names: "Amani"
+        given-names: "Arian"
+      - family-names: "Rose"
+        given-names: "Antony"
+      - family-names: "Dufva"
+        given-names: "Olli"
+      - family-names: "Shamsaie"
+        given-names: "Kian"
+      - family-names: "Asadollahzadeh"
+        given-names: "Hesam"
+      - family-names: "Polanski"
+        given-names: "Krzysztof"
+      - family-names: "Haniffa"
+        given-names: "Muzlifah"
+      - family-names: "Teichmann"
+        given-names: "Sarah Amalia"
+      - family-names: "Lotfollahi"
+        given-names: "Mohammad"
+    journal: "bioRxiv"
+    year: 2025
+    doi: "10.1101/2025.06.03.657578"
+    url: "https://www.biorxiv.org/content/10.1101/2025.06.03.657578v1"

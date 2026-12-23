@@ -3,10 +3,6 @@ BSD 3-Clause License
 Copyright (c) 2026, Kebabist (CellDISECT Baseline Audit)
 Copyright (c) 2024, Stathis Megas, Arian Amani, Mo Lotfollahi (CellDISECT)
 
-This repository contains independent work and adapted tutorial notebooks that
-use or derive from CellDISECT (https://github.com/Lotfollahi-lab/CellDISECT).
-The CellDISECT copyright notice is kept here as required by its license.
-
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
 

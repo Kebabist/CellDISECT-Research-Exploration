@@ -2,13 +2,27 @@
 
 This document records how to rebuild the environment, get the data, and rerun every result. All commands assume the repository root as working directory.
 
+## 0. Current reproduction status summary (2026-12-23)
+
+We distinguish five distinct reproduction categories rather than treating them as interchangeable:
+
+| Category | Components |
+|---|---|
+| **Successfully reproduced** | `scripts/stats_uncertainty.py` outputs (4/4 `notebook03_stats_*.csv` SHA256 byte-identical in an isolated rerun); local Norman & GenePT dataset SHA256 checksums (4/4 files matching `data/CHECKSUMS.md`). |
+| **Independently verified** | Installed `celldisect==0.1.7` matches upstream `Lotfollahi-lab/CellDISECT` `main` (`a86f9f3`) byte-for-byte; `notebooks/01..03.ipynb` match `scripts/build_notebooks.py` source cells (15/15, 19/19, 21/21); all 71 gap rows and 11 win-count rows recomputed (`max \|err\| = 1.11e-16`); `tests/test_metrics.py` passes (11/11); `norman/perturb_processed.h5ad` metadata verified via `h5py` (91,205 × 5,045). |
+| **Partially reproduced** | Preprocessing & split verification (17/17 checks recorded in `results/tables/data_inspection.json`; full `prepare_norman` rerun requires ~4–5 GB free RAM, skipped when low RAM); `pytest tests -v -rs` (14/20 data-free tests run locally and in CPU CI; 6 Norman-data tests skipped cleanly when data is absent). |
+| **Not reproduced** | Full GPU training (NB02 570 epochs, NB01 390 epochs); full checkpoint inference / `diagnose_combo_direction.py` rerun (trained `.pt` checkpoints are not committed or archived locally); clean-environment Linux install (`scripts/setup_linux.sh`). |
+| **Not independently verifiable** | `data/kang_normalized_hvg.h5ad` checksum/split (file absent on Windows machine); Harvard Dataverse Norman license terms (HTTP 403 on 2026-12-23); causal SSE impact of `px_cf.mean` vs `px_cf.mu` without the Linux checkpoint. |
+
+> **Script overwrite warning:** `tools/verify_env.py`, `src/data_inspection.py`, `scripts/stats_uncertainty.py`, `scripts/gene_followup.py`, and `scripts/build_notebooks.py` currently write directly to canonical paths in `results/` or `notebooks/` (no `--out` flag). Back up or run in an isolated copy/worktree before re-executing them.
+
 ## 1. Pinned software
 
 - Python 3.10.22 (conda-forge), PyTorch 2.1.2 + CUDA 12.1, torchvision 0.16.2.
 - `celldisect==0.1.7` (PyPI; branch `main` of `Lotfollahi-lab/CellDISECT`), `scvi-tools==0.20.3`, `anndata==0.10.8`, `scanpy==1.11.5`, `numpy==1.26.4`, `jax==0.4.23`, `jaxlib==0.4.23`, `lightning==2.2.5`, `ray==2.9.3`.
 - Notebook stack: `ipython==8.12.3`, `ipykernel==6.25.0`, `nbconvert==7.17.2`, `nbformat`, `jupyter`.
 - `setuptools==80.10.2` (must be < 81: scvi-tools 0.20.3 imports `pkg_resources`).
-- Full list: `requirements-lock.txt` (261 lines). `tools/pip-freeze.txt` is a local freeze of the Windows environment and is not committed.
+- Full list: `requirements-lock.txt` (261 lines total = 8 comment lines + 253 pinned packages). `tools/pip-freeze.txt` is a local freeze of the Windows environment and is not committed.
 
 ### Windows (project-local conda under `tools/`)
 
@@ -40,7 +54,7 @@ python src/data_inspection.py
 
 - Norman: `https://dataverse.harvard.edu/api/access/datafile/6154020` -> `data/norman.zip` -> `data/norman/perturb_processed.h5ad` (2,228,610,012 bytes).
 - GenePT: `https://zenodo.org/records/10833191/files/GenePT_emebdding_v2.zip?download=1` -> `data/GenePT_gene_embedding_ada_text.pickle` (460,797,248 bytes).
-- SHA256 checksums: `data/CHECKSUMS.md` (the table is reproduced in `docs/environment_report.md`).
+- `src/download_data.py` verifies trusted expected SHA256 constants from `data/CHECKSUMS.md` for Norman and GenePT **before** extracting archives or accepting an existing file, and `src/data_prep.py:load_gene_embeddings()` verifies the trusted GenePT SHA256 **before** calling `pickle.load()`. Kang remains unverified by pinned hash because it is distributed via Google Drive without an official checksum manifest (the locally observed SHA256 is recorded in `data/CHECKSUMS.md`).
 - Kang: Google Drive file id `1z8gGKQ6oDoi2blCU2IVihKA38h5fORRp` -> `data/kang_normalized_hvg.h5ad` (544,912,376 bytes, SHA256 `f04d4d31cc5ff56588e34cb305cdf52b3eddaad273192857a95dd7f5bea1c437`). Downloaded manually on the Linux machine on 2026-12-21 because `gdown --kang` failed on gdown 7.0.0 (`download() got an unexpected keyword argument 'fuzzy'`); see deviation 11.
 
 `src/data_inspection.py` reproduces the tutorial split and compares all 17 items with the authors' tutorial output (`results/tables/data_inspection.json`). Our last run: all match, including the holdout lists in exact order.

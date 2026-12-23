@@ -42,7 +42,7 @@ plan_kwargs:
   ensemble_method_cf: true
   lr_patience: 5
   lr_factor: 0.5
-  lr_scheduler_metric: loss_validation  # tutorial uses 'loss_validation' (typo in original)
+  lr_scheduler_metric: loss_validation  # works in celldisect 0.1.7 (triggered LR reduction)
   n_epochs_kl_warmup: 10
 train_plan_experimental: false   # official tutorial sets this but the class does not accept it
 runs:
