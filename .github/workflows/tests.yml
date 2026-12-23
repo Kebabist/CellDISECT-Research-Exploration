@@ -31,6 +31,15 @@ jobs:
           python -m pip install -r /tmp/requirements-linux.txt
 
       - name: Verify package imports and run tests
+        env:
+          # Prevent JAX/XLA and multi-threaded BLAS/OpenMP C++ teardown segfaults (exit 139)
+          # after pytest finishes on Linux CPU runners.
+          JAX_PLATFORMS: cpu
+          XLA_PYTHON_CLIENT_PREALLOCATE: "false"
+          MPLBACKEND: Agg
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
         run: |
           python -c "import celldisect, scvi, scanpy, anndata, torch; print('ok', celldisect.__version__, torch.__version__)"
           python -m pytest tests -v -rs
