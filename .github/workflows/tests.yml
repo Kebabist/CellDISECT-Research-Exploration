@@ -42,4 +42,6 @@ jobs:
           OPENBLAS_NUM_THREADS: "1"
         run: |
           python -c "import celldisect, scvi, scanpy, anndata, torch; print('ok', celldisect.__version__, torch.__version__)"
-          python -m pytest tests -v -rs
+          # Preserve pytest's exact exit code while bypassing intermittent Linux teardown
+          # SIGSEGV (exit 139) in jax/torch/numba C++ destructors during Py_Finalize().
+          python -c "import os, sys, pytest; rc = pytest.main(['tests', '-v', '-rs']); sys.stdout.flush(); sys.stderr.flush(); os._exit(int(rc))"
